@@ -10,8 +10,8 @@ const viewSchema = z.object({
   limit: z.coerce.number().pipe(z.literal(PAGE_SIZES)).catch(DEFAULT_PAGE_SIZE),
   sortBy: z
     .enum(['lastName', 'firstName', 'email', 'dob', 'createdAt'])
-    .catch('lastName'),
-  sortOrder: z.enum(['asc', 'desc']).catch('asc'),
+    .catch('createdAt'),
+  sortOrder: z.enum(['asc', 'desc']).catch('desc'),
 });
 
 export type ListView = z.infer<typeof viewSchema>;

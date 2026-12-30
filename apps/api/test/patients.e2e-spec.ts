@@ -190,21 +190,31 @@ describe('Patients', () => {
   });
 
   describe('list', () => {
+    it('shows the newest patients first by default', async () => {
+      for (const [i, lastName] of ['First', 'Third', 'Second'].entries()) {
+        const { id } = await create({
+          lastName,
+          email: `p${String(i)}@test.dev`,
+        });
+        const day = { First: 1, Second: 2, Third: 3 }[lastName];
+        await prisma.patient.update({
+          where: { id },
+          data: { createdAt: new Date(`2026-01-0${String(day)}`) },
+        });
+      }
+
+      expect(lastNames(await list())).toEqual(['Third', 'Second', 'First']);
+    });
+
     it('sorts names alphabetically, whatever their case or accents', async () => {
       for (const [i, lastName] of ['Zhang', 'de Souza', 'Ångström'].entries()) {
         await create({ lastName, email: `p${String(i)}@test.dev` });
       }
 
-      expect(lastNames(await list())).toEqual([
-        'Ångström',
-        'de Souza',
-        'Zhang',
-      ]);
-      expect(lastNames(await list({ sortOrder: 'desc' }))).toEqual([
-        'Zhang',
-        'de Souza',
-        'Ångström',
-      ]);
+      const sorted = async (sortOrder: string) =>
+        lastNames(await list({ sortBy: 'lastName', sortOrder }));
+      expect(await sorted('asc')).toEqual(['Ångström', 'de Souza', 'Zhang']);
+      expect(await sorted('desc')).toEqual(['Zhang', 'de Souza', 'Ångström']);
     });
 
     it('shows each patient once across pages when names are equal', async () => {
@@ -212,7 +222,9 @@ describe('Patients', () => {
         await create({ email: `p${String(i)}@test.dev` });
       }
       const pages = await Promise.all(
-        [1, 2, 3, 4].map((page) => list({ page, limit: 2 })),
+        [1, 2, 3, 4].map((page) =>
+          list({ page, limit: 2, sortBy: 'lastName' }),
+        ),
       );
 
       expect(pages.map((p) => p.data.length)).toEqual([2, 2, 1, 0]);

@@ -17,10 +17,10 @@ export class ListPatientsDto {
   search = '';
 
   @IsIn(SORT_FIELDS)
-  sortBy: (typeof SORT_FIELDS)[number] = 'lastName';
+  sortBy: (typeof SORT_FIELDS)[number] = 'createdAt';
 
   @IsIn(SORT_ORDERS)
-  sortOrder: (typeof SORT_ORDERS)[number] = 'asc';
+  sortOrder: (typeof SORT_ORDERS)[number] = 'desc';
 
   @Type(() => Number)
   @IsInt()
