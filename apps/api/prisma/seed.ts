@@ -3,8 +3,6 @@ import { hash } from 'bcrypt';
 
 import { PrismaClient } from '../src/generated/prisma/client.js';
 
-// The demo passwords are public, so don't create an admin on a remote database
-// by accident.
 const { hostname } = new URL(process.env.DATABASE_URL ?? '');
 if (
   !['localhost', '127.0.0.1'].includes(hostname) &&
@@ -24,7 +22,6 @@ const accounts = [
   { email: 'user@example.com', password: 'user-demo-123', role: 'user' },
 ] as const;
 
-// Invented people. The list lengths differ so that the pairings vary.
 const firstNames = [
   'Amara',
   'Ben',

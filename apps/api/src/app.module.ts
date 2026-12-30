@@ -27,8 +27,6 @@ import { PrismaModule } from './prisma/prisma.module.js';
     {
       provide: APP_PIPE,
       useValue: new ValidationPipe({
-        // Unknown fields are dropped, not refused, so a client can send back
-        // the whole patient it was given, as the API contract describes.
         whitelist: true,
         transform: true,
         exceptionFactory: validationException,

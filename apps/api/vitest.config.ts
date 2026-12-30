@@ -20,14 +20,11 @@ export default defineConfig({
           globals: true,
           include: ['test/**/*.e2e-spec.ts'],
           globalSetup: ['test/global-setup.ts'],
-          // Tests delete rows, so they only ever see the test database.
           env: {
             DATABASE_URL: process.env.TEST_DATABASE_URL ?? '',
-            // Random failures would make the tests random too.
             CHAOS_FAILURE_RATE: '0',
             CHAOS_MAX_DELAY_MS: '0',
           },
-          // The files share that database.
           fileParallelism: false,
         },
       },

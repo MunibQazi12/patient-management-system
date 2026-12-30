@@ -20,7 +20,6 @@ export default defineConfig([
       },
     },
     rules: {
-      // NestJS modules are empty classes that carry a decorator.
       '@typescript-eslint/no-extraneous-class': [
         'error',
         { allowWithDecorator: true },

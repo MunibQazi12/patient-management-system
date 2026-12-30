@@ -12,10 +12,6 @@ const mapString = (map: (value: string) => string) =>
 export const NormalizeEmail = () =>
   mapString((value) => value.trim().toLowerCase());
 
-/**
- * Trimmed text of limited length. Control characters are refused because
- * PostgreSQL can't store a null character and would fail with a 500.
- */
 export const PlainText = (maxLength: number) =>
   applyDecorators(
     mapString((value) => value.trim()),
@@ -25,7 +21,6 @@ export const PlainText = (maxLength: number) =>
     MaxLength(maxLength),
   );
 
-/** Accepts any usual way of writing a number and stores it as E.164. */
 export const PhoneNumber = () =>
   applyDecorators(
     mapString((value) => toE164(value) ?? value),

@@ -9,7 +9,6 @@ export type AuthUser = Pick<User, 'id' | 'email' | 'role'>;
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Includes the password hash, so only the login flow should call this. */
   findForLogin(email: string): Promise<User | null> {
     return this.prisma.user.findUnique({ where: { email } });
   }

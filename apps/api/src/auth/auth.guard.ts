@@ -11,7 +11,6 @@ import { UsersService } from '../users/users.service.js';
 import { IS_PUBLIC } from './auth.decorators.js';
 import type { AuthenticatedRequest, TokenPayload } from './auth.types.js';
 
-/** Who is calling? Answers 401 when we can't tell. */
 @Injectable()
 export class AuthGuard implements CanActivate {
   constructor(
@@ -30,8 +29,6 @@ export class AuthGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const { sub } = await this.verify(request.headers.authorization);
 
-    // Looked up on every request, so a removed or demoted user loses access
-    // now rather than when the token expires.
     const user = await this.users.findAuthUser(sub);
     if (!user) throw new UnauthorizedException('Invalid or expired token');
 

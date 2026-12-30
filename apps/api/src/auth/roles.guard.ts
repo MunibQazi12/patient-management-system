@@ -10,7 +10,6 @@ import type { Role } from '../generated/prisma/client.js';
 import { ROLES } from './auth.decorators.js';
 import type { AuthenticatedRequest } from './auth.types.js';
 
-/** Is this caller allowed? Runs after AuthGuard and answers 403 if not. */
 @Injectable()
 export class RolesGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}

@@ -4,7 +4,6 @@ import type { AuthUser } from '../users/users.service.js';
 
 export interface TokenPayload {
   sub: string;
-  /** For the frontend's convenience. The API trusts the database instead. */
   role: Role;
 }
 

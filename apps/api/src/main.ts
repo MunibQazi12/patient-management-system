@@ -6,7 +6,6 @@ import { AppModule } from './app.module.js';
 import { requestLog } from './common/http/request-log.js';
 import type { Env } from './config/env.js';
 
-// One JSON object per line in production, readable text while developing.
 Logger.overrideLogger(
   new ConsoleLogger({ json: process.env.NODE_ENV === 'production' }),
 );

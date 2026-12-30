@@ -24,11 +24,6 @@ const stored = {
   updatedAt: new Date(0),
 };
 
-/**
- * Covers the decisions the service makes about what the database reports.
- * Whether the queries themselves are right is tested on a real database, in
- * test/patients.e2e-spec.ts.
- */
 describe('PatientsService', () => {
   const table = {
     create: vi.fn(),

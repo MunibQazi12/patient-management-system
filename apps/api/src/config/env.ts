@@ -7,7 +7,6 @@ export interface Env {
   CHAOS_MAX_DELAY_MS: number;
 }
 
-/** Stops the app at startup if it is misconfigured, not on the first request. */
 export function validateEnv(raw: Record<string, unknown>): Env {
   const { DATABASE_URL, JWT_SECRET } = raw;
 
@@ -17,7 +16,6 @@ export function validateEnv(raw: Record<string, unknown>): Env {
   if (typeof JWT_SECRET !== 'string' || JWT_SECRET.length < 32) {
     throw new Error('JWT_SECRET must be at least 32 characters');
   }
-  // The value in .env.example is public, so anyone could sign tokens with it.
   if (raw.NODE_ENV === 'production' && JWT_SECRET.startsWith('local-')) {
     throw new Error('JWT_SECRET is still the example value');
   }
@@ -42,7 +40,6 @@ export function validateEnv(raw: Record<string, unknown>): Env {
     JWT_SECRET,
     JWT_TTL_SECONDS: Math.floor(number('JWT_TTL_SECONDS', 3600, 1, 86_400)),
     PORT: number('PORT', 4000, 0, 65_535),
-    // Off unless asked for, so a real deployment can't inherit it by accident.
     CHAOS_FAILURE_RATE: number('CHAOS_FAILURE_RATE', 0, 0, 1),
     CHAOS_MAX_DELAY_MS: number('CHAOS_MAX_DELAY_MS', 0, 0, 10_000),
   };

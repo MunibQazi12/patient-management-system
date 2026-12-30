@@ -6,20 +6,19 @@ const codeOf = (error: unknown): string | undefined => {
 };
 
 const UNAVAILABLE = new Set([
-  'P1001', // can't reach the database
-  'P1002', // reached it, but it timed out
-  'P1008', // operation timed out
-  'P1017', // it closed the connection
-  'P2024', // no free connection in the pool
+  'P1001',
+  'P1002',
+  'P1008',
+  'P1017',
+  'P2024',
   'ECONNREFUSED',
   'ECONNRESET',
   'ETIMEDOUT',
 ]);
 
-// The PostgreSQL driver gives these no code, only a message.
 const CONNECTION_TIMEOUTS = new Set([
   'Connection terminated due to connection timeout',
-  'timeout exceeded when trying to connect', // every connection stayed busy
+  'timeout exceeded when trying to connect',
 ]);
 
 const STATEMENT_TIMEOUT = '57014';
@@ -38,10 +37,6 @@ export function isDatabaseUnavailable(error: unknown): boolean {
   );
 }
 
-/**
- * Leaves out the message of a Prisma error, which can quote the values in the
- * query: here, a patient's details.
- */
 export function describeForLog(error: unknown) {
   if (!(error instanceof Error)) return { name: typeof error };
 

@@ -34,7 +34,6 @@ export class CreatePatientDto {
 }
 
 export class UpdatePatientDto extends CreatePatientDto {
-  /** The version the editor was looking at. */
   @IsInt()
   @Min(1)
   @Max(MAX_DATABASE_INTEGER)

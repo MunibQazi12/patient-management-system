@@ -5,6 +5,6 @@ onlyBuiltDependencies:
   - esbuild
   - prisma
 ignoredBuiltDependencies:
-  - bcrypt # ships prebuilt binaries
+  - bcrypt
   - sharp
   - unrs-resolver

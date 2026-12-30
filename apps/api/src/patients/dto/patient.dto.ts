@@ -1,13 +1,11 @@
 import type { Patient } from '../../generated/prisma/client.js';
 
-/** A patient as the API returns it. Who edited or deleted it stays private. */
 export interface PatientDto {
   id: string;
   firstName: string;
   lastName: string;
   email: string;
   phoneNumber: string;
-  /** YYYY-MM-DD. A plain date, so no time zone can shift the birthday. */
   dob: string;
   version: number;
   createdAt: string;

@@ -12,12 +12,6 @@ import type { Observable } from 'rxjs';
 
 import type { Env } from '../config/env.js';
 
-/**
- * Makes routes slow and unreliable on purpose, to show that the app copes.
- *
- * It fails before the handler runs, so a simulated failure never saves
- * anything. It runs after the guards, so 401 and 403 stay predictable.
- */
 @Injectable()
 export class ChaosInterceptor implements NestInterceptor {
   constructor(private readonly config: ConfigService<Env, true>) {}

@@ -10,7 +10,6 @@ import type { LoginResult } from '../src/auth/auth.service.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { createTestApp, resetDatabase } from './helpers.js';
 
-/** Stand-in routes, so the guards are tested apart from any feature. */
 @Controller('probe')
 class ProbeController {
   @Get()
@@ -80,8 +79,6 @@ describe('Authentication and roles', () => {
   });
 
   it('blocks an email after ten attempts, but not other people', async () => {
-    // No password, so each attempt is refused without a slow bcrypt check. It
-    // still counts, because the limit is applied before validation.
     const attempt = (email: string) =>
       request(app.getHttpServer()).post('/auth/login').send({ email });
 

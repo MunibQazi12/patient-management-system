@@ -11,7 +11,6 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
     super({
       adapter: new PrismaPg({
         connectionString: config.get('DATABASE_URL', { infer: true }),
-        // Give up on a stuck database rather than leave callers waiting.
         connectionTimeoutMillis: 5_000,
         statement_timeout: 10_000,
       }),

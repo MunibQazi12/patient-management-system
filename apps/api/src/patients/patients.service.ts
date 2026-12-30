@@ -20,7 +20,6 @@ import type {
 } from './dto/patient-input.dto.js';
 import { buildSearch } from './patient-search.js';
 
-/** Part of every query below, so deleted patients can't be read or changed. */
 const ACTIVE = { deletedAt: null } as const;
 
 @Injectable()
@@ -34,8 +33,6 @@ export class PatientsService {
     const [patients, total] = await Promise.all([
       this.prisma.patient.findMany({
         where,
-        // The id settles ties. Without it, patients who share a last name
-        // could repeat or go missing between pages.
         orderBy: [{ [sortBy]: sortOrder }, { id: sortOrder }],
         skip: (page - 1) * limit,
         take: limit,
@@ -75,8 +72,6 @@ export class PatientsService {
   ): Promise<PatientDto> {
     assertCanWrite(actor);
 
-    // The version check and the write are one statement, so of two edits made
-    // at the same moment only one can match.
     const [patient] = await this.prisma.patient
       .updateManyAndReturn({
         where: { id, version: input.version, ...ACTIVE },
@@ -89,7 +84,6 @@ export class PatientsService {
       .catch(rethrowEmailTaken);
     if (patient) return toPatientDto(patient);
 
-    // Nothing matched: either the patient is gone (404) or it has moved on.
     await this.get(id);
     throw new ConflictException({
       code: 'PATIENT_CHANGED',
@@ -107,17 +101,12 @@ export class PatientsService {
   }
 }
 
-/**
- * The route guard already checks this. Checking again next to the data means a
- * new route or background job that forgets the guard still can't write.
- */
 function assertCanWrite(actor: AuthUser): void {
   if (actor.role !== 'admin') {
     throw new ForbiddenException('Your role does not allow this action');
   }
 }
 
-/** Named one by one, so extra input can never reach the database. */
 function toColumns(input: CreatePatientDto) {
   return {
     firstName: input.firstName,
@@ -130,10 +119,6 @@ function toColumns(input: CreatePatientDto) {
 
 const notFound = () => new NotFoundException('Patient not found');
 
-/**
- * Relies on the database's unique index. Looking for the email first would
- * leave a gap in which two requests could both find it free.
- */
 function rethrowEmailTaken(error: unknown): never {
   if (
     error instanceof Prisma.PrismaClientKnownRequestError &&

@@ -7,7 +7,6 @@ import { AppModule } from '../src/app.module.js';
 import { requestLog } from '../src/common/http/request-log.js';
 import type { PrismaService } from '../src/prisma/prisma.service.js';
 
-/** The real app, plus any stand-in controllers a test needs. */
 export async function createTestApp(
   controllers: Type[] = [],
 ): Promise<INestApplication<Server>> {
@@ -20,7 +19,6 @@ export async function createTestApp(
   return app.init();
 }
 
-/** Empties the database, then adds one admin and one user, in that order. */
 export async function resetDatabase(
   prisma: PrismaService,
   passwordHash = 'unused',

@@ -3,9 +3,7 @@ import { toE164 } from './phone.js';
 describe('toE164', () => {
   it.each([
     ['+1 (202) 555-0100', '+12025550100'],
-    // The bracketed 0 is only dialled inside the UK.
     ['+44 (0)20 7946 0000', '+442079460000'],
-    // In Italy the leading 0 is part of the number.
     ['+39 06 6982', '+39066982'],
     ['+923001234567', '+923001234567'],
   ])('stores %s as %s', (value, expected) => {

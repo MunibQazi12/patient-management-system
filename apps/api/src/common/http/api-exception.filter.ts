@@ -12,7 +12,6 @@ import { type ApiError, defaultCode } from './api-error.js';
 import type { ApiRequest } from './api-request.js';
 import { describeForLog, isDatabaseUnavailable } from './error-details.js';
 
-/** Turns anything thrown while handling a request into an ApiError. */
 @Catch()
 export class ApiExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger('Error');
@@ -57,7 +56,6 @@ function toApiError(exception: unknown): ApiError {
     };
   }
 
-  // Express reports problems such as an oversized body this way.
   const status = (exception as { status?: unknown } | null)?.status;
   if (typeof status === 'number' && status >= 400 && status < 500) {
     return {
@@ -67,7 +65,6 @@ function toApiError(exception: unknown): ApiError {
     };
   }
 
-  // A bug or an unknown failure. The details go to the log, not the caller.
   return {
     statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
     code: 'INTERNAL_SERVER_ERROR',
