@@ -6,8 +6,9 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import userEvent, { type UserEvent } from '@testing-library/user-event';
 import type { ReactNode } from 'react';
+import { toast } from 'sonner';
 import { beforeEach, expect, test, vi } from 'vitest';
 
 import { Toaster } from '@/components/ui/sonner';
@@ -55,6 +56,14 @@ const ada: Patient = {
   updatedAt: '2026-01-01T00:00:00.000Z',
 };
 
+const grace = {
+  firstName: 'Grace',
+  lastName: 'Hopper',
+  email: 'grace@example.com',
+  phoneNumber: '+442079460001',
+  dob: '1990-05-04',
+};
+
 let patients: Patient[];
 let total: number | undefined;
 let listFailure: Response | undefined;
@@ -64,6 +73,7 @@ let listIsReady: Promise<void>;
 let answerWrite: (status: number, body: unknown) => void;
 
 beforeEach(() => {
+  toast.dismiss();
   navigation.path = '/patients';
   window.history.replaceState(null, '', '/patients');
   navigation.replace.mockClear();
@@ -128,6 +138,17 @@ const shownPages = () =>
     .map((item) => item.textContent)
     .filter(Boolean)
     .join(' ');
+
+async function addGrace(user: UserEvent) {
+  await user.click(screen.getByRole('button', { name: 'Add patient' }));
+  const form = await screen.findByRole('dialog');
+  await user.type(within(form).getByLabelText('First name'), 'Grace');
+  await user.type(within(form).getByLabelText('Last name'), 'Hopper');
+  await user.type(within(form).getByLabelText('Email'), 'grace@example.com');
+  await user.type(within(form).getByLabelText('Phone'), '+44 20 7946 0001');
+  await user.type(within(form).getByLabelText('Date of birth'), '1990-05-04');
+  await user.click(within(form).getByRole('button', { name: 'Add patient' }));
+}
 
 async function changeFirstName(
   user: ReturnType<typeof userEvent.setup>,
@@ -437,14 +458,7 @@ test('shows loading, not an empty list, after clearing a search', async () => {
 
 test('keeps an unsaved new patient in the list when another change reloads it', async () => {
   const user = await renderList();
-  await user.click(screen.getByRole('button', { name: 'Add patient' }));
-  const form = await screen.findByRole('dialog');
-  await user.type(within(form).getByLabelText('First name'), 'Grace');
-  await user.type(within(form).getByLabelText('Last name'), 'Hopper');
-  await user.type(within(form).getByLabelText('Email'), 'grace@example.com');
-  await user.type(within(form).getByLabelText('Phone'), '+44 20 7946 0001');
-  await user.type(within(form).getByLabelText('Date of birth'), '1990-05-04');
-  await user.click(within(form).getByRole('button', { name: 'Add patient' }));
+  await addGrace(user);
   expect(await screen.findByText('Hopper')).toBeTruthy();
 
   await changeFirstName(user, 'Augusta');
@@ -457,6 +471,57 @@ test('keeps an unsaved new patient in the list when another change reloads it', 
   expect(await screen.findByText('Augusta')).toBeTruthy();
   expect(screen.getByText('Hopper')).toBeTruthy();
   expect(screen.getByText('Showing: 1–2 of 2')).toBeTruthy();
+});
+
+test.each([
+  { view: 'a search', address: '/patients', search: 'love' },
+  { view: 'another order', address: '/patients?sortBy=lastName&sortOrder=asc' },
+  { view: 'another page', address: '/patients?page=2' },
+])(
+  'leaves a new patient out of $view until the list reloads',
+  async ({ address, search }) => {
+    total = 11;
+    window.history.replaceState(null, '', address);
+    const user = renderInWorkspace(<PatientList />);
+    await screen.findByText(/of 11$/);
+    if (search) {
+      await user.type(screen.getByLabelText('Search patients'), search);
+      await waitFor(() =>
+        expect(listRequests.at(-1)?.get('search')).toBe(search),
+      );
+    }
+
+    await addGrace(user);
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(screen.queryByText('Hopper')).toBeNull();
+
+    listIsReady = new Promise(() => {});
+    answerWrite(201, { ...ada, ...grace, id: 'grace', version: 1 });
+    expect(await screen.findByText('Grace Hopper added')).toBeTruthy();
+    expect(screen.queryByText('Hopper')).toBeNull();
+    expect(screen.getByText('Lovelace')).toBeTruthy();
+  },
+);
+
+test('keeps to the page size when a new patient is added', async () => {
+  patients = Array.from({ length: 10 }, (_, index) => ({
+    ...ada,
+    id: `patient-${index}`,
+    lastName: `Lovelace ${index}`,
+    email: `ada${index}@example.com`,
+  }));
+  const user = renderInWorkspace(<PatientList />);
+  await screen.findByText('Showing: 1–10 of 10');
+  await addGrace(user);
+
+  expect(await screen.findByText('Showing: 1–10 of 11')).toBeTruthy();
+  expect(screen.getByText('Hopper')).toBeTruthy();
+  expect(screen.queryByText('Lovelace 9')).toBeNull();
+
+  listIsReady = new Promise(() => {});
+  answerWrite(201, { ...ada, ...grace, id: 'grace', version: 1 });
+  expect(await screen.findByText('Grace Hopper added')).toBeTruthy();
+  expect(screen.getByText('Showing: 1–10 of 11')).toBeTruthy();
 });
 
 test('undoes a failed edit on the details page', async () => {

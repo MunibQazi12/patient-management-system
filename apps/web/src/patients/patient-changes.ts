@@ -11,6 +11,7 @@ import {
   fullName,
   type Patient,
   type PatientPage,
+  type PatientQuery,
   type PatientValues,
 } from './patient';
 import { LISTS_KEY, patientQuery, PATIENTS_KEY } from './use-patients';
@@ -35,10 +36,28 @@ export interface ListedPatient extends Patient {
 
 export function applyChanges(
   page: PatientPage,
+  query: PatientQuery,
   changes: PatientChange[],
 ): PatientPage & { data: ListedPatient[] } {
-  return changes.reduce(applyChange, page);
+  return changes
+    .filter((change) => !isNewPatient(change) || startsWithNewest(query))
+    .reduce(applyChange, page);
 }
+
+const isNewPatient = (change: PatientChange) =>
+  change.type === 'save' && !change.patient;
+
+const startsWithNewest = (query: PatientQuery) =>
+  query.page === 1 &&
+  query.search === '' &&
+  query.sortBy === 'createdAt' &&
+  query.sortOrder === 'desc';
+
+const addToTop = (page: PatientPage, patient: ListedPatient): PatientPage => ({
+  ...page,
+  data: [patient, ...page.data].slice(0, page.limit),
+  total: page.total + 1,
+});
 
 export function applyChangesToPatient(
   patient: Patient,
@@ -93,7 +112,7 @@ function applyChange(page: PatientPage, change: PatientChange): PatientPage {
     updatedAt: submittedAt,
     isSaving: true,
   };
-  return { ...page, data: [added, ...data], total: total + 1 };
+  return addToTop(page, added);
 }
 
 function applySavedPatient(
@@ -101,9 +120,7 @@ function applySavedPatient(
   change: SaveChange,
   saved: Patient,
 ): PatientPage {
-  if (!change.patient) {
-    return { ...page, data: [saved, ...page.data], total: page.total + 1 };
-  }
+  if (!change.patient) return addToTop(page, saved);
   return {
     ...page,
     data: page.data.map((listed) => (listed.id === saved.id ? saved : listed)),
@@ -147,7 +164,12 @@ export function usePatientChanges(
     onSuccess: (saved, change) => {
       toast.success(describeSuccess(change));
       queryClient.setQueriesData<PatientPage>(
-        { queryKey: LISTS_KEY },
+        {
+          queryKey: LISTS_KEY,
+          predicate: ({ queryKey }) =>
+            !isNewPatient(change) ||
+            startsWithNewest(queryKey.at(-1) as PatientQuery),
+        },
         (page) => {
           if (!page) return page;
           return change.type === 'save' && saved

@@ -35,16 +35,12 @@ export function PatientList() {
     openDelete,
   } = usePatientWorkspace();
   const view = readListView(useSearchParams());
+  const query = { ...view, search };
   const [searchText, setSearchText] = useState(search);
   const searchTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const searchInput = useRef<HTMLInputElement>(null);
-  const {
-    data: saved,
-    error,
-    isPlaceholderData,
-    refetch,
-  } = usePatients({ ...view, search });
-  const data = saved && applyChanges(saved, pendingChanges);
+  const { data: saved, error, isPlaceholderData, refetch } = usePatients(query);
+  const data = saved && applyChanges(saved, query, pendingChanges);
 
   const lastPage = saved
     ? Math.max(1, Math.ceil(saved.total / saved.limit))
