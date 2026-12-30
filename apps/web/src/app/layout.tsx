@@ -8,7 +8,7 @@ const geistSans = Geist({
 });
 
 export const metadata: Metadata = {
-  title: 'Patient Management',
+  title: { default: 'Patient Management', template: '%s · Patient Management' },
   description: 'Manage patient records',
 };
 
