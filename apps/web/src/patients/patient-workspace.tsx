@@ -13,11 +13,8 @@ import { toast } from 'sonner';
 import { DeletePatientDialog } from './delete-patient-dialog';
 import { LIST_PATH } from './list-address';
 import { fullName, type Patient, type PatientValues } from './patient';
-import {
-  type PatientChange,
-  type SaveChange,
-  usePatientChanges,
-} from './patient-changes';
+import { type PatientChange, usePatientChanges } from './patient-changes';
+import type { FailedSave } from './patient-form-dialog';
 
 const PatientFormDialog = dynamic(() =>
   import('./patient-form-dialog').then((module) => module.PatientFormDialog),
@@ -43,10 +40,9 @@ export function usePatientWorkspace(): Workspace {
   return workspace;
 }
 
-type OpenDialog =
-  { type: 'form'; patient?: Patient } | { type: 'delete'; patient: Patient };
-
-type FailedSave = SaveChange & { error: Error };
+type PatientDialog =
+  | { type: 'form'; patient?: Patient; failedSave?: FailedSave }
+  | { type: 'delete'; patient: Patient };
 
 export function PatientWorkspace({
   canEdit,
@@ -67,22 +63,40 @@ export function PatientWorkspace({
   const [lastViewedId, setLastViewedId] = useState(openedId);
   if (openedId && openedId !== lastViewedId) setLastViewedId(openedId);
 
-  const [dialog, setDialog] = useState<OpenDialog | null>(null);
-  const [failedSaves, setFailedSaves] = useState<FailedSave[]>([]);
+  const [dialogs, setDialogs] = useState<PatientDialog[]>([]);
+  const [isClosing, setIsClosing] = useState(false);
+  const [closedCount, setClosedCount] = useState(0);
+  const dialog = dialogs[0];
+  const openDialog = (next: PatientDialog) =>
+    setDialogs((open) => (open.length > 0 ? open : [next]));
+
   const { pendingChanges, submitChange } = usePatientChanges(
     (change, error) => {
       if (change.type === 'save') {
-        setFailedSaves((saves) => [...saves, { ...change, error }]);
+        const { patient, values } = change;
+        const reopened = { values, error };
+        setDialogs((open) => [
+          ...open,
+          { type: 'form', patient, failedSave: reopened },
+        ]);
       } else {
         const name = fullName(change.patient);
         toast.error(`${name} was not deleted. ${error.message}`);
       }
     },
   );
-  const failedSave = failedSaves[0];
 
-  const closeDialog = () => setDialog(null);
-  const dismissFailedSave = () => setFailedSaves(([, ...rest]) => rest);
+  function closeDialog(action?: () => void) {
+    if (isClosing) return;
+    setIsClosing(true);
+    action?.();
+  }
+
+  function showNextDialog() {
+    setDialogs(([, ...waiting]) => waiting);
+    setIsClosing(false);
+    setClosedCount((count) => count + 1);
+  }
 
   function save(values: PatientValues, patient?: Patient) {
     const submittedAt = new Date().toISOString();
@@ -104,42 +118,33 @@ export function PatientWorkspace({
         lastViewedId,
         forgetLastViewed: () => setLastViewedId(undefined),
         pendingChanges,
-        openForm: (patient) => setDialog({ type: 'form', patient }),
-        openDelete: (patient) => setDialog({ type: 'delete', patient }),
+        openForm: (patient) => openDialog({ type: 'form', patient }),
+        openDelete: (patient) => openDialog({ type: 'delete', patient }),
       }}
     >
       {children}
 
       {dialog?.type === 'form' && (
         <PatientFormDialog
+          key={closedCount}
+          open={!isClosing}
           patient={dialog.patient}
-          onSubmit={(values, patient) => {
-            closeDialog();
-            save(values, patient);
-          }}
-          onClose={closeDialog}
+          failedSave={dialog.failedSave}
+          onSubmit={(values, patient) =>
+            closeDialog(() => save(values, patient))
+          }
+          onClose={() => closeDialog()}
+          onClosed={showNextDialog}
         />
       )}
       {dialog?.type === 'delete' && (
         <DeletePatientDialog
+          key={closedCount}
+          open={!isClosing}
           patient={dialog.patient}
-          onConfirm={() => {
-            closeDialog();
-            remove(dialog.patient);
-          }}
-          onClose={closeDialog}
-        />
-      )}
-      {!dialog && failedSave && (
-        <PatientFormDialog
-          key={failedSave.submittedAt}
-          patient={failedSave.patient}
-          failedSave={failedSave}
-          onSubmit={(values, patient) => {
-            dismissFailedSave();
-            save(values, patient);
-          }}
-          onClose={dismissFailedSave}
+          onConfirm={() => closeDialog(() => remove(dialog.patient))}
+          onClose={() => closeDialog()}
+          onClosed={showNextDialog}
         />
       )}
     </WorkspaceContext>

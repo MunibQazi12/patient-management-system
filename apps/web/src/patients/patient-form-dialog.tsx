@@ -3,11 +3,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import { type FieldErrors, useForm } from 'react-hook-form';
+import { type FieldErrors, useForm, useWatch } from 'react-hook-form';
 
 import { FormField } from '@/components/form-field';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogActions } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogActions,
+  type DialogState,
+} from '@/components/ui/dialog';
 import { ApiError } from '@/lib/api-error';
 
 import { fullName, type Patient, type PatientValues } from './patient';
@@ -21,24 +25,24 @@ const EMPTY: PatientValues = {
   phoneNumber: '',
   dob: '',
 };
+const FIELDS = Object.keys(EMPTY) as (keyof PatientValues)[];
 
 export interface FailedSave {
   values: PatientValues;
   error: Error;
 }
 
-interface PatientFormDialogProps {
+interface PatientFormDialogProps extends DialogState {
   patient?: Patient;
   failedSave?: FailedSave;
   onSubmit: (values: PatientValues, patient?: Patient) => void;
-  onClose: () => void;
 }
 
 export function PatientFormDialog({
   patient,
   failedSave,
   onSubmit,
-  onClose,
+  ...dialogState
 }: PatientFormDialogProps) {
   const queryClient = useQueryClient();
   const form = useRef<HTMLFormElement>(null);
@@ -51,12 +55,16 @@ export function PatientFormDialog({
     describeFailure(failedSave?.error),
   );
   const [serverErrors] = useState(() => toFieldErrors(failedSave?.error));
-  const { register, handleSubmit, reset, formState } = useForm({
+  const { register, handleSubmit, reset, control, formState } = useForm({
     resolver: zodResolver(patientSchema),
     defaultValues: failedSave?.values ?? patient ?? EMPTY,
     errors: serverErrors,
   });
   const { errors, isSubmitting, isSubmitSuccessful } = formState;
+  const values = useWatch({ control });
+  const isUnchanged = FIELDS.every(
+    (field) => values[field]?.trim() === editedPatient?.[field],
+  );
 
   async function loadLatest(id: string) {
     setIsLoadingLatest(true);
@@ -76,7 +84,7 @@ export function PatientFormDialog({
   return (
     <Dialog
       title={patient ? `Edit ${fullName(patient)}` : 'Add patient'}
-      onClose={onClose}
+      {...dialogState}
       initialFocus={() =>
         form.current?.querySelector<HTMLElement>('[aria-invalid=true]') ?? true
       }
@@ -142,13 +150,13 @@ export function PatientFormDialog({
           {...register('dob')}
         />
         <DialogActions>
-          <Button variant="outline" size="lg" onClick={onClose}>
+          <Button variant="outline" size="lg" onClick={dialogState.onClose}>
             Cancel
           </Button>
           <Button
             type="submit"
             size="lg"
-            disabled={isSubmitting || isSubmitSuccessful}
+            disabled={isUnchanged || isSubmitting || isSubmitSuccessful}
           >
             {patient ? 'Save changes' : 'Add patient'}
           </Button>

@@ -2,6 +2,8 @@
 
 A small app for managing patient records. Admins can add, edit and delete patients. Other users can only view them.
 
+**Live demo:** https://web-production-604cd676.up.railway.app
+
 - **Web:** Next.js 16, React 19, TypeScript, Tailwind CSS, shadcn/ui, TanStack Query
 - **API:** NestJS 12, TypeScript, Prisma 7
 - **Database:** PostgreSQL 17
@@ -99,7 +101,7 @@ apps/web/src
 | `PUT /patients/:id`    | Admin  | Patient                            |
 | `DELETE /patients/:id` | Admin  | `{ ok: true }`                     |
 
-`GET /patients` accepts `search`, `page`, `limit` (up to 100), `sortBy` (`firstName`, `lastName`, `email`, `dob`, `createdAt`) and `sortOrder` (`asc`, `desc`).
+`GET /patients` accepts `search`, `page`, `limit` (up to 100), `sortBy` (`firstName`, `lastName`, `email`, `dob`, `createdAt`) and `sortOrder` (`asc`, `desc`). By default, the newest patients come first.
 
 `PUT` replaces the whole record and must include the `version` you last read.
 
@@ -158,6 +160,7 @@ Validation errors also have `fields`. The `requestId` matches the request's line
 
 - **Page, page size and sort order are in the address, so a refresh keeps them. The search text is not**, because it is often a patient's name or phone number and addresses are saved in browser history.
 - **Colours, type sizes and corners are named tokens** in `globals.css`. Components use names such as `primary` and `destructive`, not raw colours.
+- **The theme can be Light, Dark or Default**, which follows the device. The choice is saved in local storage as `themePatientManagement` and applied before the page first appears, so it never flashes the wrong colours.
 - **On small screens the table scrolls sideways** and keeps every column.
 - **The form's code loads only when it is opened**, because its phone number rules are large.
 
@@ -165,7 +168,7 @@ Validation errors also have `fields`. The `requestId` matches the request's line
 
 - **API unit tests:** login, roles, settings, search, phone numbers, dates, errors and simulated failures.
 - **API integration tests:** real HTTP requests against a real PostgreSQL database, including 401, 403, conflicts, search, sorting and paging.
-- **Web tests:** the list, form and details page together, with only the network replaced. They cover undo after a failed save or delete, edit conflicts, double clicks and view-only users.
+- **Web tests:** the list, form and details page together, with only the network replaced. They cover undo after a failed save or delete, edit conflicts, double clicks, themes and view-only users.
 
 Simulated failures are off in the tests, so results don't depend on chance.
 
@@ -173,8 +176,6 @@ Simulated failures are off in the tests, so results don't depend on chance.
 
 I chose a smaller scope and finished it, instead of starting everything.
 
-- **Hosting.** The app runs in Docker but isn't online yet.
-- **Dark theme.** The colour tokens are ready for one.
 - **Browser tests in the repository.** The web tests run in a simulated browser.
 - **Managing users, signing up and resetting passwords.** The two accounts come from the seed.
 - **A full change history.** The database keeps who created, last changed and deleted each patient, but not the earlier values. The screens don't show who.

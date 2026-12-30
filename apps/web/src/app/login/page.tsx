@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
 import { Brand } from '@/components/brand';
+import { ThemeSwitcher } from '@/components/theme-switcher';
 import { getSession } from '@/lib/session';
 
 import { LoginForm } from './login-form';
@@ -16,7 +17,10 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
     <main className="flex flex-1 items-center justify-center p-4">
       <div className="w-full max-w-sm space-y-6 rounded-xl border bg-card p-6 shadow-lg shadow-primary/5 sm:p-8">
         <header className="space-y-6">
-          <Brand />
+          <div className="flex items-center justify-between gap-3">
+            <Brand />
+            <ThemeSwitcher />
+          </div>
           <h1 className="type-title">Log in</h1>
         </header>
         {expired && (

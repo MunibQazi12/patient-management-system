@@ -2,32 +2,52 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark {
+  &:where([data-theme='dark'] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme='light'], [data-theme='dark']) *) {
+      @slot;
+    }
+  }
+}
 
 :root {
-  --background: oklch(0.982 0.006 190);
-  --foreground: oklch(0.25 0.03 215);
-  --card: oklch(1 0 0);
+  color-scheme: light dark;
+
+  --background: light-dark(oklch(0.982 0.006 190), oklch(0.19 0.018 215));
+  --foreground: light-dark(oklch(0.25 0.03 215), oklch(0.95 0.008 200));
+  --card: light-dark(oklch(1 0 0), oklch(0.23 0.02 213));
   --card-foreground: var(--foreground);
-  --popover: oklch(1 0 0);
+  --popover: light-dark(oklch(1 0 0), oklch(0.26 0.022 213));
   --popover-foreground: var(--foreground);
-  --muted: oklch(0.955 0.01 195);
-  --muted-foreground: oklch(0.48 0.025 210);
+  --muted: light-dark(oklch(0.955 0.01 195), oklch(0.29 0.022 212));
+  --muted-foreground: light-dark(oklch(0.48 0.025 210), oklch(0.75 0.02 205));
   --secondary: var(--muted);
   --secondary-foreground: var(--foreground);
-  --accent: oklch(0.94 0.03 192);
-  --accent-foreground: oklch(0.38 0.075 200);
-  --border: oklch(0.9 0.014 200);
-  --input: oklch(0.64 0.025 205);
+  --accent: light-dark(oklch(0.94 0.03 192), oklch(0.34 0.045 200));
+  --accent-foreground: light-dark(oklch(0.38 0.075 200), oklch(0.88 0.06 195));
+  --border: light-dark(oklch(0.9 0.014 200), oklch(0.34 0.022 210));
+  --input: light-dark(oklch(0.64 0.025 205), oklch(0.56 0.025 207));
 
-  --primary: oklch(0.45 0.08 200);
-  --primary-foreground: oklch(0.99 0 0);
-  --success: oklch(0.48 0.11 150);
-  --warning: oklch(0.47 0.1 65);
-  --destructive: oklch(0.5 0.19 25);
+  --primary: light-dark(oklch(0.45 0.08 200), oklch(0.76 0.095 195));
+  --primary-foreground: light-dark(oklch(0.99 0 0), oklch(0.2 0.03 210));
+  --success: light-dark(oklch(0.48 0.11 150), oklch(0.78 0.14 152));
+  --warning: light-dark(oklch(0.47 0.1 65), oklch(0.82 0.12 75));
+  --destructive: light-dark(oklch(0.5 0.19 25), oklch(0.75 0.14 22));
   --ring: var(--primary);
+  --overlay: light-dark(oklch(0.25 0.03 215 / 30%), oklch(0 0 0 / 60%));
 
   --radius: 0.625rem;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 @theme {
@@ -65,6 +85,7 @@
   --color-warning: var(--warning);
   --color-destructive: var(--destructive);
   --color-ring: var(--ring);
+  --color-overlay: var(--overlay);
 
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);

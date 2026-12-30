@@ -1,14 +1,20 @@
-import { useId } from 'react';
+import { ChevronDown } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { Dropdown } from '@/components/ui/dropdown';
 
 import { type ListView, PAGE_SIZES } from './list-address';
 import type { PatientPage } from './patient';
 
+const PAGE_SIZE_OPTIONS = PAGE_SIZES.map((size) => ({
+  value: size,
+  label: String(size),
+}));
+
 interface PaginationProps {
   result?: PatientPage;
   page: number;
-  limit: number;
+  limit: ListView['limit'];
   lastPage: number;
   onPageChange: (page: number) => void;
   onLimitChange: (limit: ListView['limit']) => void;
@@ -22,29 +28,27 @@ export function Pagination({
   onPageChange,
   onLimitChange,
 }: PaginationProps) {
-  const limitId = useId();
-
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
       <p role="status" className="type-caption tabular-nums sm:mr-auto">
         {result ? describe(result) : 'Loading patients…'}
       </p>
       <div className="flex items-center gap-2">
-        <label htmlFor={limitId} className="type-caption">
+        <span className="type-caption" aria-hidden>
           Rows per page
-        </label>
-        <select
-          id={limitId}
+        </span>
+        <Dropdown
+          label="Rows per page"
           value={limit}
-          onChange={(event) =>
-            onLimitChange(Number(event.target.value) as ListView['limit'])
+          options={PAGE_SIZE_OPTIONS}
+          onChange={onLimitChange}
+          trigger={
+            <Button variant="outline" size="lg" className="tabular-nums">
+              {limit}
+              <ChevronDown aria-hidden />
+            </Button>
           }
-          className="type-label h-10 cursor-pointer rounded-lg border border-input bg-card px-2 tabular-nums outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          {PAGE_SIZES.map((size) => (
-            <option key={size}>{size}</option>
-          ))}
-        </select>
+        />
       </div>
 
       <nav

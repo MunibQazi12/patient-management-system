@@ -5,20 +5,20 @@ import {
   Dialog,
   DialogActions,
   DialogDescription,
+  type DialogState,
 } from '@/components/ui/dialog';
 
 import { fullName, type Patient } from './patient';
 
-interface DeletePatientDialogProps {
+interface DeletePatientDialogProps extends DialogState {
   patient: Patient;
   onConfirm: () => void;
-  onClose: () => void;
 }
 
 export function DeletePatientDialog({
   patient,
   onConfirm,
-  onClose,
+  ...dialogState
 }: DeletePatientDialogProps) {
   const isConfirmed = useRef(false);
   const cancelButton = useRef<HTMLButtonElement>(null);
@@ -31,7 +31,7 @@ export function DeletePatientDialog({
       finalFocus={() =>
         isConfirmed.current ? document.querySelector('main') : true
       }
-      onClose={onClose}
+      {...dialogState}
     >
       <DialogDescription>
         This patient will no longer appear in the list. You can&apos;t undo this
@@ -42,14 +42,13 @@ export function DeletePatientDialog({
           ref={cancelButton}
           variant="outline"
           size="lg"
-          onClick={onClose}
+          onClick={dialogState.onClose}
         >
           Cancel
         </Button>
         <Button
-          variant="destructive"
+          variant="destructive-solid"
           size="lg"
-          className="bg-destructive text-primary-foreground hover:bg-destructive/90"
           onClick={() => {
             isConfirmed.current = true;
             onConfirm();

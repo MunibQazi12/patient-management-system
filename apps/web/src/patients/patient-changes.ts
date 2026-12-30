@@ -15,7 +15,7 @@ import {
 } from './patient';
 import { LISTS_KEY, patientQuery, PATIENTS_KEY } from './use-patients';
 
-export interface SaveChange {
+interface SaveChange {
   type: 'save';
   patient?: Patient;
   values: PatientValues;

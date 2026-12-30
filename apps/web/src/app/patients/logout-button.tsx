@@ -1,5 +1,6 @@
 'use client';
 
+import { LogOut } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
@@ -32,7 +33,8 @@ export function LogoutButton() {
         disabled={status === 'busy'}
         onClick={() => void logOut()}
       >
-        Log out
+        <LogOut className="sm:hidden" aria-hidden />
+        <span className="max-sm:sr-only">Log out</span>
       </Button>
     </>
   );

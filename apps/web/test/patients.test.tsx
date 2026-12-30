@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { beforeEach, expect, test, vi } from 'vitest';
@@ -147,6 +153,24 @@ test('shows an edit at once, then puts the old row back if saving fails', async 
   expect(screen.queryByText('Augusta', { selector: 'td' })).toBeNull();
 });
 
+test('turns on Save changes only while something is different', async () => {
+  const user = await renderList();
+  await user.click(screen.getByRole('button', { name: 'Edit Ada Lovelace' }));
+  const field = await screen.findByLabelText('First name');
+  const save = screen.getByRole<HTMLButtonElement>('button', {
+    name: 'Save changes',
+  });
+
+  expect(save.disabled).toBe(true);
+  await user.type(field, ' ');
+  expect(save.disabled).toBe(true);
+  await user.type(field, 'm');
+  expect(save.disabled).toBe(false);
+  await user.type(field, '{Backspace}{Enter}');
+  expect(save.disabled).toBe(true);
+  expect(writes).toEqual([]);
+});
+
 test('sends a failed edit again with the same details', async () => {
   const user = await renderList();
   await changeFirstName(user, 'Augusta');
@@ -162,6 +186,32 @@ test('sends a failed edit again with the same details', async () => {
   expect(await screen.findByText('Augusta Lovelace updated')).toBeTruthy();
 });
 
+test('opens one form when Add patient is clicked twice', async () => {
+  const user = await renderList();
+  const add = screen.getByRole('button', { name: 'Add patient' });
+  fireEvent.click(add);
+  fireEvent.click(add);
+
+  await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+});
+
+test('reopens a failed edit after the window opened since then is closed', async () => {
+  const user = await renderList();
+  await changeFirstName(user, 'Augusta');
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await user.click(screen.getByRole('button', { name: 'Add patient' }));
+  await screen.findByRole('dialog', { name: 'Add patient' });
+
+  answerWrite(...failure(503, 'SIMULATED_FAILURE', 'Please try again'));
+  await screen.findByText('Ada', { selector: 'td' });
+  expect(screen.queryByText(/Not saved/)).toBeNull();
+
+  await user.click(screen.getByRole('button', { name: 'Cancel' }));
+  const form = await screen.findByRole('dialog', { name: 'Edit Ada Lovelace' });
+  expect(within(form).getByRole('alert').textContent).toContain('Not saved');
+});
+
 test('loads the latest details after someone else changed the patient', async () => {
   const user = await renderList();
   await changeFirstName(user, 'Augusta');
@@ -171,10 +221,14 @@ test('loads the latest details after someone else changed the patient', async ()
   await user.click(
     await screen.findByRole('button', { name: 'Load latest details' }),
   );
-  await screen.findByDisplayValue('Adeline');
+  const field = await screen.findByDisplayValue('Adeline');
+  await user.type(field, 'e');
   await user.click(screen.getByRole('button', { name: 'Save changes' }));
   await waitFor(() =>
-    expect(writes[1]?.body).toMatchObject({ firstName: 'Adeline', version: 4 }),
+    expect(writes[1]?.body).toMatchObject({
+      firstName: 'Adelinee',
+      version: 4,
+    }),
   );
 });
 
@@ -228,10 +282,20 @@ test('hides changes from people who can only view', async () => {
 
 test('changes the number of rows per page and goes back to page 1', async () => {
   const user = await renderList();
-  await user.selectOptions(screen.getByLabelText('Rows per page'), '50');
+  await user.click(screen.getByRole('button', { name: 'Rows per page: 10' }));
+  await user.click(await screen.findByRole('menuitemradio', { name: '50' }));
   await waitFor(() =>
     expect(listRequests.at(-1)?.toString()).toContain('page=1&limit=50'),
   );
+});
+
+test('shows the newest patients first by default', async () => {
+  window.history.replaceState(null, '', '/patients');
+  await renderList();
+  expect(Object.fromEntries(listRequests[0]!)).toMatchObject({
+    sortBy: 'createdAt',
+    sortOrder: 'desc',
+  });
 });
 
 test('opens the page, size and order given in the address', async () => {
