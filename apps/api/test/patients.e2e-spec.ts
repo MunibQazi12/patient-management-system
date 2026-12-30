@@ -173,11 +173,14 @@ describe('Patients', () => {
       const patient = await create();
       const path = `/patients/${patient.id}`;
 
-      await as(adminToken).delete(path).expect(200, { ok: true });
+      const remove = () =>
+        as(adminToken).delete(path).query({ version: patient.version });
+
+      await remove().expect(200, { ok: true });
 
       await as(adminToken).get(path).expect(404);
       await as(adminToken).put(path).send(patient).expect(404);
-      await as(adminToken).delete(path).expect(404);
+      await remove().expect(404);
       expect(await list()).toMatchObject({ data: [], total: 0 });
 
       const row = await prisma.patient.findUniqueOrThrow({
@@ -186,6 +189,30 @@ describe('Patients', () => {
       });
       expect(row.deletedBy?.email).toBe('admin@test.dev');
       await create();
+    });
+
+    it('refuses to delete a patient that changed since it was opened', async () => {
+      const patient = await create();
+      const path = `/patients/${patient.id}`;
+      await as(adminToken)
+        .put(path)
+        .send({ ...patient, lastName: 'Lopez-Diaz' })
+        .expect(200);
+
+      const refused = await as(adminToken)
+        .delete(path)
+        .query({ version: patient.version })
+        .expect(409);
+      expect(refused.body).toMatchObject({ code: 'PATIENT_CHANGED' });
+      expect(lastNames(await list())).toEqual(['Lopez-Diaz']);
+
+      await as(adminToken).delete(path).query({ version: 2 }).expect(200);
+    });
+
+    it('answers 400 to a delete without a version', async () => {
+      const patient = await create();
+      await as(adminToken).delete(`/patients/${patient.id}`).expect(400);
+      expect(await list()).toMatchObject({ total: 1 });
     });
   });
 

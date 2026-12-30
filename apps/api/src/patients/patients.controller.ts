@@ -16,7 +16,11 @@ import { ChaosInterceptor } from '../chaos/chaos.interceptor.js';
 import type { AuthUser } from '../users/users.service.js';
 import { ListPatientsDto } from './dto/list-patients.dto.js';
 import type { PatientDto, PatientPageDto } from './dto/patient.dto.js';
-import { CreatePatientDto, UpdatePatientDto } from './dto/patient-input.dto.js';
+import {
+  CreatePatientDto,
+  DeletePatientDto,
+  UpdatePatientDto,
+} from './dto/patient-input.dto.js';
 import { PatientsService } from './patients.service.js';
 
 @UseInterceptors(ChaosInterceptor)
@@ -58,8 +62,9 @@ export class PatientsController {
   async remove(
     @CurrentUser() actor: AuthUser,
     @Param('id', ParseUUIDPipe) id: string,
+    @Query() { version }: DeletePatientDto,
   ): Promise<{ ok: true }> {
-    await this.patients.remove(actor, id);
+    await this.patients.remove(actor, id, version);
     return { ok: true };
   }
 }

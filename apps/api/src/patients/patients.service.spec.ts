@@ -46,7 +46,7 @@ describe('PatientsService', () => {
     await expect(
       service.update(user, 'patient-1', input),
     ).rejects.toMatchObject(forbidden);
-    await expect(service.remove(user, 'patient-1')).rejects.toMatchObject(
+    await expect(service.remove(user, 'patient-1', 3)).rejects.toMatchObject(
       forbidden,
     );
 

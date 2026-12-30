@@ -255,6 +255,27 @@ test('removes a deleted patient at once, then brings it back if deleting fails',
   expect(screen.getByText('Showing: 1–1 of 1')).toBeTruthy();
 });
 
+test('shows the latest details when a delete is refused, then deletes that version', async () => {
+  const user = await renderList();
+  await user.click(screen.getByRole('button', { name: 'Delete Ada Lovelace' }));
+  await user.click(await screen.findByRole('button', { name: 'Delete' }));
+  await waitFor(() => expect(writes).toHaveLength(1));
+
+  patients = [{ ...ada, firstName: 'Adeline', version: 4 }];
+  answerWrite(...failure(409, 'PATIENT_CHANGED', 'Someone changed this'));
+  await user.click(
+    await screen.findByRole('button', { name: 'Delete Adeline Lovelace' }),
+  );
+  await user.click(await screen.findByRole('button', { name: 'Delete' }));
+
+  await waitFor(() =>
+    expect(writes.map(({ path }) => path)).toEqual([
+      '/api/patients/ada?version=3',
+      '/api/patients/ada?version=4',
+    ]),
+  );
+});
+
 test('puts a taken email error on the email field of a new patient', async () => {
   const user = await renderList();
   await user.click(screen.getByRole('button', { name: 'Add patient' }));
@@ -284,6 +305,11 @@ test('puts a taken email error on the email field of a new patient', async () =>
 
 test('hides changes from people who can only view', async () => {
   await renderList({ canEdit: false });
+  expect(
+    screen
+      .getByRole('link', { name: 'View Ada Lovelace' })
+      .getAttribute('href'),
+  ).toBe('/patients/ada');
   renderInWorkspace(<PatientDetails id="ada" />, false);
   await screen.findByRole('heading', { name: 'Ada Lovelace' });
   expect(
@@ -456,6 +482,6 @@ test('returns to the list after deleting from the details page', async () => {
 
   expect(navigation.replace).toHaveBeenCalledWith('/patients');
   expect(writes).toMatchObject([
-    { method: 'DELETE', path: '/api/patients/ada' },
+    { method: 'DELETE', path: '/api/patients/ada?version=3' },
   ]);
 });

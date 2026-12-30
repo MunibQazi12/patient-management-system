@@ -1,3 +1,4 @@
+import { Type } from 'class-transformer';
 import {
   IsEmail,
   IsInt,
@@ -31,6 +32,14 @@ export class CreatePatientDto {
 
   @IsBirthDate()
   dob: string;
+}
+
+export class DeletePatientDto {
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(MAX_DATABASE_INTEGER)
+  version: number;
 }
 
 export class UpdatePatientDto extends CreatePatientDto {

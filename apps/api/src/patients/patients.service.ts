@@ -85,19 +85,19 @@ export class PatientsService {
     if (patient) return toPatientDto(patient);
 
     await this.get(id);
-    throw new ConflictException({
-      code: 'PATIENT_CHANGED',
-      message: 'This patient was changed by someone else. Reload and try again',
-    });
+    throw patientChanged();
   }
 
-  async remove(actor: AuthUser, id: string): Promise<void> {
+  async remove(actor: AuthUser, id: string, version: number): Promise<void> {
     assertCanWrite(actor);
     const { count } = await this.prisma.patient.updateMany({
-      where: { id, ...ACTIVE },
+      where: { id, version, ...ACTIVE },
       data: { deletedAt: new Date(), deletedById: actor.id },
     });
-    if (count === 0) throw notFound();
+    if (count > 0) return;
+
+    await this.get(id);
+    throw patientChanged();
   }
 }
 
@@ -118,6 +118,13 @@ function toColumns(input: CreatePatientDto) {
 }
 
 const notFound = () => new NotFoundException('Patient not found');
+
+const patientChanged = () =>
+  new ConflictException({
+    code: 'PATIENT_CHANGED',
+    message:
+      'Someone else changed this patient. Check the latest details and try again',
+  });
 
 function rethrowEmailTaken(error: unknown): never {
   if (

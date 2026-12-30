@@ -112,7 +112,8 @@ function applySavedPatient(
 
 async function sendChange(change: PatientChange): Promise<Patient | null> {
   if (change.type === 'delete') {
-    await request(`/patients/${change.patient.id}`, { method: 'DELETE' });
+    const { id, version } = change.patient;
+    await request(`/patients/${id}?version=${version}`, { method: 'DELETE' });
     return null;
   }
   const { patient, values } = change;

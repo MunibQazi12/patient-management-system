@@ -1,8 +1,15 @@
 import { cn } from 'cn';
-import { ArrowDown, ArrowUp, ArrowUpDown, Pencil, Trash2 } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  Eye,
+  Pencil,
+  Trash2,
+} from 'lucide-react';
 import Link from 'next/link';
 
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
@@ -99,11 +106,9 @@ export function PatientTable({
                 </TableHead>
               );
             })}
-            {rowActions.canEdit && (
-              <TableHead>
-                <span className="sr-only">Actions</span>
-              </TableHead>
-            )}
+            <TableHead>
+              <span className="sr-only">Actions</span>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody
@@ -210,31 +215,53 @@ function PatientRow({
       <TableCell className="text-muted-foreground">
         {isSaving ? 'Saving…' : formatTimestamp(patient.createdAt)}
       </TableCell>
-      {canEdit && (
-        <TableCell className="text-right">
+      <TableCell className="text-right">
+        {isSaving ? (
           <Button
             variant="ghost"
             size="icon"
             focusableWhenDisabled
-            disabled={isSaving}
-            aria-label={`Edit ${fullName(patient)}`}
-            onClick={() => onEdit(patient)}
+            disabled
+            aria-label={`View ${fullName(patient)}`}
           >
-            <Pencil aria-hidden />
+            <Eye aria-hidden />
           </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            focusableWhenDisabled
-            disabled={isSaving}
-            aria-label={`Delete ${fullName(patient)}`}
-            className="hover:text-destructive"
-            onClick={() => onDelete(patient)}
+        ) : (
+          <Link
+            href={`/patients/${patient.id}`}
+            aria-label={`View ${fullName(patient)}`}
+            onClick={onOpen}
+            className={buttonVariants({ variant: 'ghost', size: 'icon' })}
           >
-            <Trash2 aria-hidden />
-          </Button>
-        </TableCell>
-      )}
+            <Eye aria-hidden />
+          </Link>
+        )}
+        {canEdit && (
+          <>
+            <Button
+              variant="ghost"
+              size="icon"
+              focusableWhenDisabled
+              disabled={isSaving}
+              aria-label={`Edit ${fullName(patient)}`}
+              onClick={() => onEdit(patient)}
+            >
+              <Pencil aria-hidden />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              focusableWhenDisabled
+              disabled={isSaving}
+              aria-label={`Delete ${fullName(patient)}`}
+              className="hover:text-destructive"
+              onClick={() => onDelete(patient)}
+            >
+              <Trash2 aria-hidden />
+            </Button>
+          </>
+        )}
+      </TableCell>
     </TableRow>
   );
 }
