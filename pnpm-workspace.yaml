@@ -1,0 +1,10 @@
+packages:
+  - apps/*
+onlyBuiltDependencies:
+  - '@prisma/engines'
+  - esbuild
+  - prisma
+ignoredBuiltDependencies:
+  - bcrypt # ships prebuilt binaries
+  - sharp
+  - unrs-resolver

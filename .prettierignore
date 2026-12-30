@@ -1,0 +1,8 @@
+pnpm-lock.yaml
+.next
+dist
+coverage
+next-env.d.ts
+AGENTS.md
+CLAUDE.md
+apps/api/src/generated
