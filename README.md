@@ -23,10 +23,12 @@ pnpm dev
 
 Open <http://localhost:3000>. The API runs on <http://localhost:4000>, and `GET /health` shows that it is up.
 
-| Demo account | Email               | Password         |
-| ------------ | ------------------- | ---------------- |
-| Admin        | `admin@example.com` | `admin-demo-123` |
-| View only    | `user@example.com`  | `user-demo-123`  |
+| Demo account | Email               |
+| ------------ | ------------------- |
+| Admin        | `admin@example.com` |
+| View only    | `user@example.com`  |
+
+The local passwords are set in `apps/api/prisma/seed.ts`.
 
 **You will see occasional errors. This is on purpose.** The brief asks for random delays and failures, so one in ten patient requests fails and each waits up to 0.8 seconds. To turn this off, set `CHAOS_FAILURE_RATE=0` and `CHAOS_MAX_DELAY_MS=0` in `.env` and restart.
 
