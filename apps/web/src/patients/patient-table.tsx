@@ -65,9 +65,9 @@ export function PatientTable({
   const SortIcon = sortOrder === 'asc' ? ArrowUp : ArrowDown;
 
   return (
-    <div className="overflow-hidden rounded-xl border bg-card">
+    <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
       <Table aria-label="Patients" aria-busy={!patients || isStale}>
-        <TableHeader className="bg-muted/50">
+        <TableHeader className="bg-muted/60">
           <TableRow>
             {COLUMNS.map((column) => {
               const isSorted = column.sortBy === sortBy;

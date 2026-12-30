@@ -49,6 +49,7 @@ export function DeletePatientDialog({
         <Button
           variant="destructive"
           size="lg"
+          className="bg-destructive text-primary-foreground hover:bg-destructive/90"
           onClick={() => {
             isConfirmed.current = true;
             onConfirm();

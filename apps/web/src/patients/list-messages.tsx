@@ -1,3 +1,5 @@
+import { CircleAlert, SearchX } from 'lucide-react';
+
 import { Button } from '@/components/ui/button';
 
 export function LoadError({
@@ -12,8 +14,9 @@ export function LoadError({
   return (
     <div
       role="alert"
-      className="space-y-3 rounded-xl border bg-card p-8 text-center"
+      className="space-y-3 rounded-xl border bg-card px-6 py-12 text-center shadow-xs"
     >
+      <CircleAlert className="mx-auto size-8 text-destructive" aria-hidden />
       <h2 className="type-heading">{title}</h2>
       <p>{error.message}</p>
       <Button size="lg" onClick={onRetry}>
@@ -31,7 +34,8 @@ export function EmptyList({
   onClear: () => void;
 }) {
   return (
-    <div className="space-y-3 rounded-xl border bg-card p-8 text-center">
+    <div className="space-y-3 rounded-xl border bg-card px-6 py-12 text-center shadow-xs">
+      <SearchX className="mx-auto size-8 text-muted-foreground" aria-hidden />
       <h2 className="type-heading">
         {search ? 'No matching patients' : 'No patients yet'}
       </h2>

@@ -38,6 +38,14 @@ export const fullName = ({
   lastName,
 }: Pick<Patient, 'firstName' | 'lastName'>) => `${firstName} ${lastName}`;
 
+export const initials = ({
+  firstName,
+  lastName,
+}: Pick<Patient, 'firstName' | 'lastName'>) =>
+  [firstName, lastName]
+    .map((name) => Array.from(name)[0]?.toUpperCase())
+    .join('');
+
 const localDateTime = new Intl.DateTimeFormat('en-GB', {
   dateStyle: 'medium',
   timeStyle: 'short',

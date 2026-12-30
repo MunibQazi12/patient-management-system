@@ -213,6 +213,7 @@ test('puts a taken email error on the email field of a new patient', async () =>
   answerWrite(...failure(409, 'EMAIL_TAKEN', 'This email is already used'));
   const email = await screen.findByLabelText('Email');
   expect(email.getAttribute('aria-invalid')).toBe('true');
+  await waitFor(() => expect(document.activeElement).toBe(email));
   expect(screen.getByText('This email is already used')).toBeTruthy();
 });
 

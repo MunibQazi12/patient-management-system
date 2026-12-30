@@ -1,5 +1,6 @@
 'use client';
 
+import { Plus, Search } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { startTransition, useEffect, useRef, useState } from 'react';
 
@@ -91,19 +92,26 @@ export function PatientList() {
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-between">
-        <Input
-          ref={searchInput}
-          type="search"
-          aria-label="Search patients"
-          placeholder="Search by name, email or phone"
-          maxLength={100}
-          autoComplete="off"
-          className="h-10 bg-card sm:max-w-sm"
-          value={searchText}
-          onChange={(event) => changeSearch(event.target.value)}
-        />
+        <div className="relative w-full sm:max-w-sm">
+          <Search
+            className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground"
+            aria-hidden
+          />
+          <Input
+            ref={searchInput}
+            type="search"
+            aria-label="Search patients"
+            placeholder="Search by name, email or phone"
+            maxLength={100}
+            autoComplete="off"
+            className="h-10 bg-card pl-9"
+            value={searchText}
+            onChange={(event) => changeSearch(event.target.value)}
+          />
+        </div>
         {canEdit && (
           <Button size="lg" onClick={() => openForm()}>
+            <Plus aria-hidden />
             Add patient
           </Button>
         )}

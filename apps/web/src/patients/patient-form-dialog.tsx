@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { type FieldErrors, useForm } from 'react-hook-form';
 
 import { FormField } from '@/components/form-field';
@@ -41,6 +41,7 @@ export function PatientFormDialog({
   onClose,
 }: PatientFormDialogProps) {
   const queryClient = useQueryClient();
+  const form = useRef<HTMLFormElement>(null);
   const [editedPatient, setEditedPatient] = useState(patient);
   const [isConflict, setIsConflict] = useState(
     hasCode(failedSave?.error, 'PATIENT_CHANGED'),
@@ -76,15 +77,22 @@ export function PatientFormDialog({
     <Dialog
       title={patient ? `Edit ${fullName(patient)}` : 'Add patient'}
       onClose={onClose}
+      initialFocus={() =>
+        form.current?.querySelector<HTMLElement>('[aria-invalid=true]') ?? true
+      }
     >
       <form
+        ref={form}
         method="post"
         noValidate
         className="space-y-4"
         onSubmit={handleSubmit((values) => onSubmit(values, editedPatient))}
       >
         {notice && (
-          <div role="alert" className="space-y-3 rounded-lg bg-muted p-3">
+          <div
+            role="alert"
+            className="space-y-3 rounded-lg bg-destructive/10 p-3"
+          >
             <p className="type-label text-destructive">{notice}</p>
             {isConflict && editedPatient && (
               <Button

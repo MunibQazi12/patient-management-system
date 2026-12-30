@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 
+import { Brand } from '@/components/brand';
 import { Toaster } from '@/components/ui/sonner';
 import { getSession } from '@/lib/session';
 import { PatientWorkspace } from '@/patients/patient-workspace';
@@ -15,10 +16,12 @@ export default async function PatientsLayout({
 
   return (
     <>
-      <header className="border-b bg-card">
+      <header className="sticky top-0 z-10 border-b bg-card">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
-          <p className="type-label mr-auto">Patient Management</p>
-          <p className="type-caption rounded-md bg-muted px-2 py-0.5">
+          <div className="mr-auto">
+            <Brand />
+          </div>
+          <p className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-accent-foreground">
             {session.role === 'admin' ? 'Admin' : 'View only'}
           </p>
           <LogoutButton />

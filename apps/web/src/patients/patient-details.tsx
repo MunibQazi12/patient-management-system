@@ -13,6 +13,7 @@ import {
   formatBirthDate,
   formatTimestamp,
   fullName,
+  initials,
   type Patient,
 } from './patient';
 import { applyChangesToPatient } from './patient-changes';
@@ -47,9 +48,17 @@ export function PatientDetails({ id }: { id: string }) {
       ) : patient ? (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h1 className="type-title min-w-0 break-words">
-              {fullName(patient)}
-            </h1>
+            <div className="flex min-w-0 items-center gap-3">
+              <span
+                className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent font-semibold text-accent-foreground"
+                aria-hidden
+              >
+                {initials(patient)}
+              </span>
+              <h1 className="type-title min-w-0 break-words">
+                {fullName(patient)}
+              </h1>
+            </div>
             {canEdit && (
               <div className="flex gap-2">
                 <Button
@@ -98,7 +107,7 @@ export function PatientDetails({ id }: { id: string }) {
 
 function PatientFacts({ patient }: { patient: Patient }) {
   return (
-    <dl className="divide-y rounded-xl border bg-card px-5">
+    <dl className="divide-y rounded-xl border bg-card px-5 shadow-xs">
       <Fact label="Date of birth">{formatBirthDate(patient.dob)}</Fact>
       <Fact label="Email">
         <a href={`mailto:${patient.email}`} className={LINK_STYLE}>
