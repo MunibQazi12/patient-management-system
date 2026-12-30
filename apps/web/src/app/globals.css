@@ -30,6 +30,20 @@
   --radius: 0.5rem;
 }
 
+@theme {
+  --animate-just-viewed: just-viewed 3s ease-out;
+
+  @keyframes just-viewed {
+    0%,
+    50% {
+      background-color: color-mix(in oklch, var(--primary) 16%, transparent);
+    }
+    100% {
+      background-color: transparent;
+    }
+  }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -106,5 +120,10 @@
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .animate-just-viewed {
+    animation-duration: 3s !important;
+    animation-timing-function: step-end;
   }
 }

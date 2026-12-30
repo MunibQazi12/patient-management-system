@@ -1,3 +1,5 @@
 import { forwardToApi } from '@/lib/api-server';
 
-export const GET = (request: Request) => forwardToApi(request, '/patients');
+const forward = (request: Request) => forwardToApi(request, '/patients');
+
+export { forward as GET, forward as POST };

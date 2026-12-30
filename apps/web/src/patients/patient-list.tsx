@@ -1,73 +1,113 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { startTransition, useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
+import { EmptyList, LoadError } from './list-messages';
+import {
+  DEFAULT_PAGE_SIZE,
+  type ListView,
+  readListView,
+  showListView,
+} from './list-address';
 import { Pagination } from './pagination';
-import type { PatientQuery, SortField } from './patient';
+import type { SortField } from './patient';
+import { applyChanges } from './patient-changes';
 import { PatientTable } from './patient-table';
+import { usePatientWorkspace } from './patient-workspace';
 import { usePatients } from './use-patients';
 
-const PAGE_SIZE = 10;
 const SEARCH_DELAY_MS = 300;
 
 export function PatientList() {
-  const [searchText, setSearchText] = useState('');
-  const [query, setQuery] = useState<PatientQuery>({
-    search: '',
-    sortBy: 'lastName',
-    sortOrder: 'asc',
-    page: 1,
-    limit: PAGE_SIZE,
-  });
+  const {
+    canEdit,
+    search,
+    setSearch,
+    lastViewedId,
+    forgetLastViewed,
+    pendingChanges,
+    openForm,
+    openDelete,
+  } = usePatientWorkspace();
+  const view = readListView(useSearchParams());
+  const [searchText, setSearchText] = useState(search);
   const searchTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const searchInput = useRef<HTMLInputElement>(null);
-  const { data, error, isPlaceholderData, refetch } = usePatients(query);
+  const {
+    data: saved,
+    error,
+    isPlaceholderData,
+    refetch,
+  } = usePatients({ ...view, search });
+  const data = saved && applyChanges(saved, pendingChanges);
 
-  const lastPage = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;
-  if (data && !isPlaceholderData && query.page > lastPage) {
-    setQuery({ ...query, page: lastPage });
-  }
+  const lastPage = saved
+    ? Math.max(1, Math.ceil(saved.total / saved.limit))
+    : 1;
+  const isPastLastPage = saved && !isPlaceholderData && view.page > lastPage;
+  useEffect(() => {
+    if (isPastLastPage) changeView({ page: lastPage });
+  }, [isPastLastPage, lastPage]);
 
-  function search(text: string, delay = SEARCH_DELAY_MS) {
+  function changeSearch(text: string, delay = SEARCH_DELAY_MS) {
     setSearchText(text);
     clearTimeout(searchTimer.current);
-    searchTimer.current = setTimeout(() => {
-      setQuery((current) => ({
-        ...current,
-        search: toSingleSpaces(text),
-        page: 1,
-      }));
-    }, delay);
+    searchTimer.current = setTimeout(() => applySearch(text), delay);
   }
 
+  function applySearch(text: string) {
+    clearTimeout(searchTimer.current);
+    forgetLastViewed();
+    startTransition(() => {
+      setSearch(toSingleSpaces(text));
+      changeView({ page: 1 });
+    });
+  }
+
+  function applyWaitingSearch() {
+    if (toSingleSpaces(searchText) !== search) applySearch(searchText);
+  }
+
+  function changeViewByHand(changes: Partial<ListView>) {
+    forgetLastViewed();
+    changeView(changes);
+  }
+
+  useEffect(() => () => clearTimeout(searchTimer.current), []);
+
   function sort(field: SortField) {
-    setQuery((current) => ({
-      ...current,
+    const isAscending = view.sortBy === field && view.sortOrder === 'asc';
+    changeViewByHand({
       sortBy: field,
-      sortOrder:
-        current.sortBy === field && current.sortOrder === 'asc'
-          ? 'desc'
-          : 'asc',
+      sortOrder: isAscending ? 'desc' : 'asc',
       page: 1,
-    }));
+    });
   }
 
   return (
     <div className="space-y-4">
-      <Input
-        ref={searchInput}
-        type="search"
-        aria-label="Search patients"
-        placeholder="Search by name, email or phone"
-        maxLength={100}
-        autoComplete="off"
-        className="h-10 bg-card sm:max-w-sm"
-        value={searchText}
-        onChange={(event) => search(event.target.value)}
-      />
+      <div className="flex flex-col gap-3 sm:flex-row sm:justify-between">
+        <Input
+          ref={searchInput}
+          type="search"
+          aria-label="Search patients"
+          placeholder="Search by name, email or phone"
+          maxLength={100}
+          autoComplete="off"
+          className="h-10 bg-card sm:max-w-sm"
+          value={searchText}
+          onChange={(event) => changeSearch(event.target.value)}
+        />
+        {canEdit && (
+          <Button size="lg" onClick={() => openForm()}>
+            Add patient
+          </Button>
+        )}
+      </div>
 
       {error && data && (
         <p role="alert" className="type-label text-destructive">
@@ -77,6 +117,7 @@ export function PatientList() {
 
       {error && !data ? (
         <LoadError
+          title="Couldn't load patients"
           error={error}
           onRetry={() => {
             searchInput.current?.focus();
@@ -85,20 +126,26 @@ export function PatientList() {
         />
       ) : data?.total === 0 ? (
         <EmptyList
-          search={query.search}
+          search={search}
           onClear={() => {
             searchInput.current?.focus();
-            search('', 0);
+            changeSearch('', 0);
           }}
         />
       ) : (
         <PatientTable
           patients={data?.data}
-          skeletonRows={PAGE_SIZE}
+          skeletonRows={DEFAULT_PAGE_SIZE}
           isStale={isPlaceholderData}
-          sortBy={query.sortBy}
-          sortOrder={query.sortOrder}
+          sortBy={view.sortBy}
+          sortOrder={view.sortOrder}
           onSort={sort}
+          canEdit={canEdit}
+          highlightedId={lastViewedId}
+          onHighlightEnd={forgetLastViewed}
+          onOpen={applyWaitingSearch}
+          onEdit={openForm}
+          onDelete={openDelete}
         />
       )}
 
@@ -106,54 +153,19 @@ export function PatientList() {
         <Pagination
           result={data}
           lastPage={lastPage}
-          page={query.page}
-          onPageChange={(page) => setQuery({ ...query, page })}
+          page={view.page}
+          limit={view.limit}
+          onPageChange={(page) => changeViewByHand({ page })}
+          onLimitChange={(limit) => changeViewByHand({ limit, page: 1 })}
         />
       ) : null}
     </div>
   );
 }
 
+function changeView(changes: Partial<ListView>) {
+  const current = readListView(new URLSearchParams(window.location.search));
+  showListView({ ...current, ...changes });
+}
+
 const toSingleSpaces = (text: string) => text.trim().replace(/\s+/g, ' ');
-
-function LoadError({ error, onRetry }: { error: Error; onRetry: () => void }) {
-  return (
-    <div
-      role="alert"
-      className="space-y-3 rounded-xl border bg-card p-8 text-center"
-    >
-      <h2 className="type-heading">Couldn&apos;t load patients</h2>
-      <p>{error.message}</p>
-      <Button size="lg" onClick={onRetry}>
-        Try again
-      </Button>
-    </div>
-  );
-}
-
-function EmptyList({
-  search,
-  onClear,
-}: {
-  search: string;
-  onClear: () => void;
-}) {
-  return (
-    <div className="space-y-3 rounded-xl border bg-card p-8 text-center">
-      <h2 className="type-heading">
-        {search ? 'No matching patients' : 'No patients yet'}
-      </h2>
-      {search && (
-        <>
-          <p className="break-words">
-            Nothing matches “{search}”. Check the spelling, or try part of a
-            name, email or phone number.
-          </p>
-          <Button variant="outline" size="lg" onClick={onClear}>
-            Clear search
-          </Button>
-        </>
-      )}
-    </div>
-  );
-}

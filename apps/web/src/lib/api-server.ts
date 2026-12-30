@@ -30,6 +30,9 @@ export async function forwardToApi(
   request: Request,
   path: string,
 ): Promise<Response> {
+  const rejection = request.method === 'GET' ? null : rejectUnlessJson(request);
+  if (rejection) return rejection;
+
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE)?.value;
   if (!token) {

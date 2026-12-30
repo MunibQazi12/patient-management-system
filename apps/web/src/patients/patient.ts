@@ -10,6 +10,11 @@ export interface Patient {
   updatedAt: string;
 }
 
+export type PatientValues = Pick<
+  Patient,
+  'firstName' | 'lastName' | 'email' | 'phoneNumber' | 'dob'
+>;
+
 export interface PatientPage {
   data: Patient[];
   page: number;
@@ -28,10 +33,17 @@ export interface PatientQuery {
   limit: number;
 }
 
-const DATE_STYLE = { dateStyle: 'medium' } as const;
-const localDate = new Intl.DateTimeFormat('en-GB', DATE_STYLE);
+export const fullName = ({
+  firstName,
+  lastName,
+}: Pick<Patient, 'firstName' | 'lastName'>) => `${firstName} ${lastName}`;
+
+const localDateTime = new Intl.DateTimeFormat('en-GB', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
 const utcDate = new Intl.DateTimeFormat('en-GB', {
-  ...DATE_STYLE,
+  dateStyle: 'medium',
   timeZone: 'UTC',
 });
 
@@ -39,4 +51,4 @@ export const formatBirthDate = (dob: string) =>
   utcDate.format(new Date(`${dob}T00:00:00Z`));
 
 export const formatTimestamp = (timestamp: string) =>
-  localDate.format(new Date(timestamp));
+  localDateTime.format(new Date(timestamp));

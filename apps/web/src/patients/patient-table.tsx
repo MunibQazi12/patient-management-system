@@ -1,5 +1,8 @@
-import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
+import { cn } from 'cn';
+import { ArrowDown, ArrowUp, ArrowUpDown, Pencil, Trash2 } from 'lucide-react';
+import Link from 'next/link';
 
+import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
@@ -13,27 +16,38 @@ import {
 import {
   formatBirthDate,
   formatTimestamp,
+  fullName,
   type Patient,
   type PatientQuery,
   type SortField,
 } from './patient';
+import type { ListedPatient } from './patient-changes';
 
-const FROM_TABLET = 'hidden md:table-cell';
-const FROM_DESKTOP = 'hidden lg:table-cell';
+const NAME_CELL = 'max-w-64 whitespace-normal break-words';
 
-const COLUMNS: { label: string; sortBy?: SortField; className?: string }[] = [
+const COLUMNS: { label: string; sortBy?: SortField }[] = [
   { label: 'Last name', sortBy: 'lastName' },
-  { label: 'First name', sortBy: 'firstName', className: FROM_TABLET },
+  { label: 'First name', sortBy: 'firstName' },
   { label: 'Date of birth', sortBy: 'dob' },
-  { label: 'Email', sortBy: 'email', className: FROM_TABLET },
-  { label: 'Phone', className: FROM_TABLET },
-  { label: 'Added', sortBy: 'createdAt', className: FROM_DESKTOP },
+  { label: 'Email', sortBy: 'email' },
+  { label: 'Phone' },
+  { label: 'Added', sortBy: 'createdAt' },
 ];
 
-interface PatientTableProps extends Pick<PatientQuery, 'sortBy' | 'sortOrder'> {
-  patients?: Patient[];
+interface RowActions {
+  onOpen: () => void;
+  canEdit: boolean;
+  onEdit: (patient: Patient) => void;
+  onDelete: (patient: Patient) => void;
+}
+
+interface PatientTableProps
+  extends RowActions, Pick<PatientQuery, 'sortBy' | 'sortOrder'> {
+  patients?: ListedPatient[];
   skeletonRows: number;
   isStale: boolean;
+  highlightedId?: string;
+  onHighlightEnd: () => void;
   onSort: (field: SortField) => void;
 }
 
@@ -43,7 +57,10 @@ export function PatientTable({
   isStale,
   sortBy,
   sortOrder,
+  highlightedId,
+  onHighlightEnd,
   onSort,
+  ...rowActions
 }: PatientTableProps) {
   const SortIcon = sortOrder === 'asc' ? ArrowUp : ArrowDown;
 
@@ -57,7 +74,6 @@ export function PatientTable({
               return (
                 <TableHead
                   key={column.label}
-                  className={column.className}
                   aria-sort={
                     isSorted
                       ? sortOrder === 'asc'
@@ -83,6 +99,11 @@ export function PatientTable({
                 </TableHead>
               );
             })}
+            {rowActions.canEdit && (
+              <TableHead>
+                <span className="sr-only">Actions</span>
+              </TableHead>
+            )}
           </TableRow>
         </TableHeader>
         <TableBody
@@ -90,13 +111,19 @@ export function PatientTable({
         >
           {patients
             ? patients.map((patient) => (
-                <PatientRow key={patient.id} patient={patient} />
+                <PatientRow
+                  key={patient.id}
+                  patient={patient}
+                  isHighlighted={patient.id === highlightedId}
+                  onHighlightEnd={onHighlightEnd}
+                  {...rowActions}
+                />
               ))
             : Array.from({ length: skeletonRows }, (_, row) => (
                 <TableRow key={row} aria-hidden>
-                  {COLUMNS.map(({ label, className }) => (
-                    <TableCell key={label} className={className}>
-                      <Skeleton className="h-5 w-full max-w-32" />
+                  {COLUMNS.map(({ label }) => (
+                    <TableCell key={label}>
+                      <Skeleton className="h-5 w-24" />
                     </TableCell>
                   ))}
                 </TableRow>
@@ -131,32 +158,83 @@ function SortButton({
   );
 }
 
-function PatientRow({ patient }: { patient: Patient }) {
+function scrollToRow(row: HTMLTableRowElement | null) {
+  row?.scrollIntoView({ block: 'nearest' });
+}
+
+function PatientRow({
+  patient,
+  isHighlighted,
+  onHighlightEnd,
+  canEdit,
+  onOpen,
+  onEdit,
+  onDelete,
+}: RowActions & {
+  patient: ListedPatient;
+  isHighlighted: boolean;
+  onHighlightEnd: () => void;
+}) {
+  const { isSaving } = patient;
+
   return (
-    <TableRow>
-      <TableCell className="whitespace-normal">
-        <p className="font-medium">
-          {patient.lastName}
-          <span className="md:hidden">, {patient.firstName}</span>
-        </p>
-        <div className="type-caption break-all md:hidden">
-          <p>{patient.email}</p>
-          <p>{patient.phoneNumber}</p>
-        </div>
+    <TableRow
+      ref={isHighlighted ? scrollToRow : undefined}
+      aria-busy={isSaving}
+      className={cn(
+        isSaving && 'opacity-60',
+        isHighlighted && 'animate-just-viewed scroll-mb-52',
+      )}
+      onAnimationEnd={onHighlightEnd}
+    >
+      <TableCell className={NAME_CELL}>
+        {isSaving ? (
+          <span className="font-medium">{patient.lastName}</span>
+        ) : (
+          <Link
+            href={`/patients/${patient.id}`}
+            aria-label={fullName(patient)}
+            onClick={onOpen}
+            className="rounded-sm font-medium underline decoration-border underline-offset-4 transition-colors outline-none hover:text-primary hover:decoration-primary focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            {patient.lastName}
+          </Link>
+        )}
       </TableCell>
-      <TableCell className={`whitespace-normal ${FROM_TABLET}`}>
-        {patient.firstName}
-      </TableCell>
+      <TableCell className={NAME_CELL}>{patient.firstName}</TableCell>
       <TableCell className="tabular-nums">
         {formatBirthDate(patient.dob)}
       </TableCell>
-      <TableCell className={FROM_TABLET}>{patient.email}</TableCell>
-      <TableCell className={`tabular-nums ${FROM_TABLET}`}>
-        {patient.phoneNumber}
+      <TableCell>{patient.email}</TableCell>
+      <TableCell className="tabular-nums">{patient.phoneNumber}</TableCell>
+      <TableCell className="text-muted-foreground">
+        {isSaving ? 'Saving…' : formatTimestamp(patient.createdAt)}
       </TableCell>
-      <TableCell className={`text-muted-foreground ${FROM_DESKTOP}`}>
-        {formatTimestamp(patient.createdAt)}
-      </TableCell>
+      {canEdit && (
+        <TableCell className="text-right">
+          <Button
+            variant="ghost"
+            size="icon"
+            focusableWhenDisabled
+            disabled={isSaving}
+            aria-label={`Edit ${fullName(patient)}`}
+            onClick={() => onEdit(patient)}
+          >
+            <Pencil aria-hidden />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            focusableWhenDisabled
+            disabled={isSaving}
+            aria-label={`Delete ${fullName(patient)}`}
+            className="hover:text-destructive"
+            onClick={() => onDelete(patient)}
+          >
+            <Trash2 aria-hidden />
+          </Button>
+        </TableCell>
+      )}
     </TableRow>
   );
 }

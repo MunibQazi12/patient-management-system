@@ -6,11 +6,18 @@ import { Label } from '@/components/ui/label';
 interface FormFieldProps extends ComponentProps<'input'> {
   label: string;
   error?: string;
+  hint?: string;
 }
 
-export function FormField({ label, error, ...inputProps }: FormFieldProps) {
+export function FormField({
+  label,
+  error,
+  hint,
+  ...inputProps
+}: FormFieldProps) {
   const id = useId();
-  const errorId = `${id}-error`;
+  const messageId = `${id}-message`;
+  const message = error ?? hint;
 
   return (
     <div className="space-y-1.5">
@@ -21,12 +28,15 @@ export function FormField({ label, error, ...inputProps }: FormFieldProps) {
         id={id}
         className="h-10"
         aria-invalid={Boolean(error)}
-        aria-describedby={error ? errorId : undefined}
+        aria-describedby={message ? messageId : undefined}
         {...inputProps}
       />
-      {error && (
-        <p id={errorId} className="type-label text-destructive">
-          {error}
+      {message && (
+        <p
+          id={messageId}
+          className={error ? 'type-label text-destructive' : 'type-caption'}
+        >
+          {message}
         </p>
       )}
     </div>
