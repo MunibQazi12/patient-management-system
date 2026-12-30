@@ -33,8 +33,8 @@ import type { ListedPatient } from './patient-changes';
 const NAME_CELL = 'max-w-64 whitespace-normal break-words';
 
 const COLUMNS: { label: string; sortBy?: SortField }[] = [
-  { label: 'Last name', sortBy: 'lastName' },
   { label: 'First name', sortBy: 'firstName' },
+  { label: 'Last name', sortBy: 'lastName' },
   { label: 'Date of birth', sortBy: 'dob' },
   { label: 'Email', sortBy: 'email' },
   { label: 'Phone' },
@@ -194,7 +194,7 @@ function PatientRow({
     >
       <TableCell className={NAME_CELL}>
         {isSaving ? (
-          <span className="font-medium">{patient.lastName}</span>
+          <span className="font-medium">{patient.firstName}</span>
         ) : (
           <Link
             href={`/patients/${patient.id}`}
@@ -202,11 +202,11 @@ function PatientRow({
             onClick={onOpen}
             className="rounded-sm font-medium underline decoration-border underline-offset-4 transition-colors outline-none hover:text-primary hover:decoration-primary focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            {patient.lastName}
+            {patient.firstName}
           </Link>
         )}
       </TableCell>
-      <TableCell className={NAME_CELL}>{patient.firstName}</TableCell>
+      <TableCell className={NAME_CELL}>{patient.lastName}</TableCell>
       <TableCell className="tabular-nums">
         {formatBirthDate(patient.dob)}
       </TableCell>

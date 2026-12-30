@@ -181,8 +181,8 @@ test('shows an edit at once, then puts the old row back if saving fails', async 
   expect(
     within(form).getByLabelText<HTMLInputElement>('First name').value,
   ).toBe('Augusta');
-  expect(screen.getByText('Ada', { selector: 'td' })).toBeTruthy();
-  expect(screen.queryByText('Augusta', { selector: 'td' })).toBeNull();
+  expect(screen.getByText('Ada', { selector: 'tbody *' })).toBeTruthy();
+  expect(screen.queryByText('Augusta', { selector: 'tbody *' })).toBeNull();
 });
 
 test('turns on Save changes only while something is different', async () => {
@@ -236,7 +236,7 @@ test('reopens a failed edit after the window opened since then is closed', async
   await screen.findByRole('dialog', { name: 'Add patient' });
 
   answerWrite(...failure(503, 'SIMULATED_FAILURE', 'Please try again'));
-  await screen.findByText('Ada', { selector: 'td' });
+  await screen.findByText('Ada', { selector: 'tbody *' });
   expect(screen.queryByText(/Not saved/)).toBeNull();
 
   await user.click(screen.getByRole('button', { name: 'Cancel' }));
