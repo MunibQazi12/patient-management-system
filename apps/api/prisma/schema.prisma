@@ -1,0 +1,67 @@
+generator client {
+  provider            = "prisma-client"
+  previewFeatures     = ["partialIndexes"]
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  admin
+  user
+}
+
+model User {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  /// Always lower case. A CHECK constraint in the migration enforces it.
+  email        String   @unique @db.VarChar(254)
+  passwordHash String   @map("password_hash")
+  role         Role     @default(user)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  patientsCreated Patient[] @relation("createdBy")
+  patientsUpdated Patient[] @relation("updatedBy")
+  patientsDeleted Patient[] @relation("deletedBy")
+
+  @@map("users")
+}
+
+model Patient {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  firstName   String   @map("first_name") @db.VarChar(100)
+  lastName    String   @map("last_name") @db.VarChar(100)
+  /// Always lower case, enforced like User.email.
+  email       String   @db.VarChar(254)
+  /// E.164, such as +442079460000. A CHECK constraint enforces the shape.
+  phoneNumber String   @map("phone_number") @db.VarChar(16)
+  dob         DateTime @db.Date
+
+  /// Goes up by one on each edit, so an edit based on old data is refused.
+  version Int @default(1)
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  /// Set instead of removing the row. Every read must exclude these.
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  createdById String  @map("created_by_id") @db.Uuid
+  updatedById String  @map("updated_by_id") @db.Uuid
+  deletedById String? @map("deleted_by_id") @db.Uuid
+  createdBy   User    @relation("createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy   User    @relation("updatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
+  deletedBy   User?   @relation("deletedBy", fields: [deletedById], references: [id], onDelete: Restrict)
+
+  // A deleted patient's email can be used again.
+  @@unique([email], where: raw("deleted_at IS NULL"), map: "patients_active_email_key")
+  @@index([lastName, id], where: raw("deleted_at IS NULL"))
+  // One index per remaining sort option; email uses the unique index above.
+  @@index([firstName, id], where: raw("deleted_at IS NULL"))
+  @@index([createdAt, id], where: raw("deleted_at IS NULL"))
+  @@index([dob, id], where: raw("deleted_at IS NULL"))
+  @@map("patients")
+}
