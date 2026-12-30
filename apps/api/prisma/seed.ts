@@ -22,6 +22,8 @@ const accounts = [
   { email: 'user@example.com', password: 'user-demo-123', role: 'user' },
 ] as const;
 
+const DEMO_PATIENT_COUNT = 248;
+
 const firstNames = [
   'Amara',
   'Ben',
@@ -61,26 +63,26 @@ try {
     });
   }
 
-  if ((await prisma.patient.count()) === 0) {
-    const admin = await prisma.user.findUniqueOrThrow({
-      where: { email: 'admin@example.com' },
-    });
-    await prisma.patient.createMany({
-      data: Array.from({ length: 48 }, (_, i) => {
-        const firstName = firstNames[i % firstNames.length] ?? '';
-        const lastName = lastNames[(i * 5) % lastNames.length] ?? '';
-        return {
-          firstName,
-          lastName,
-          email: `patient${String(i + 1)}@example.com`,
-          phoneNumber: `+120255501${String(i).padStart(2, '0')}`,
-          dob: new Date(Date.UTC(1940 + ((i * 7) % 80), i % 12, 1 + (i % 28))),
-          createdById: admin.id,
-          updatedById: admin.id,
-        };
-      }),
-    });
-  }
+  const admin = await prisma.user.findUniqueOrThrow({
+    where: { email: 'admin@example.com' },
+  });
+  const demoPatients = Array.from({ length: DEMO_PATIENT_COUNT }, (_, i) => ({
+    firstName: firstNames[i % firstNames.length] ?? '',
+    lastName: lastNames[(i * 5) % lastNames.length] ?? '',
+    email: `patient${String(i + 1)}@example.com`,
+    phoneNumber: `+120255501${String(i % 100).padStart(2, '0')}`,
+    dob: new Date(Date.UTC(1940 + ((i * 7) % 80), i % 12, 1 + (i % 28))),
+    createdById: admin.id,
+    updatedById: admin.id,
+  }));
+  const alreadyAdded = await prisma.patient.findMany({
+    where: { email: { in: demoPatients.map(({ email }) => email) } },
+    select: { email: true },
+  });
+  const addedEmails = new Set(alreadyAdded.map(({ email }) => email));
+  await prisma.patient.createMany({
+    data: demoPatients.filter(({ email }) => !addedEmails.has(email)),
+  });
 } finally {
   await prisma.$disconnect();
 }

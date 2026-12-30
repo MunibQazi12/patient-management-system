@@ -56,6 +56,8 @@ const ada: Patient = {
 };
 
 let patients: Patient[];
+let total: number | undefined;
+let listFailure: Response | undefined;
 let writes: { method: string; path: string; body?: unknown }[];
 let listRequests: URLSearchParams[];
 let listIsReady: Promise<void>;
@@ -66,6 +68,8 @@ beforeEach(() => {
   window.history.replaceState(null, '', '/patients');
   navigation.replace.mockClear();
   patients = [ada];
+  total = undefined;
+  listFailure = undefined;
   writes = [];
   listRequests = [];
   listIsReady = Promise.resolve();
@@ -85,18 +89,19 @@ beforeEach(() => {
     if (url.pathname !== '/api/patients') return Response.json(patients[0]);
     listRequests.push(url.searchParams);
     await listIsReady;
+    if (listFailure) return listFailure;
     return Response.json({
       data: patients,
       page: Number(url.searchParams.get('page')),
       limit: Number(url.searchParams.get('limit')),
-      total: patients.length,
+      total: total ?? patients.length,
     });
   });
 });
 
 function renderInWorkspace(page: ReactNode, canEdit = true) {
   const queryClient = new QueryClient({
-    defaultOptions: { queries: { gcTime: 0 } },
+    defaultOptions: { queries: { gcTime: 0, retry: false } },
   });
   render(
     <QueryClientProvider client={queryClient}>
@@ -111,12 +116,18 @@ function renderInWorkspace(page: ReactNode, canEdit = true) {
 
 async function renderList({ canEdit = true } = {}) {
   const user = renderInWorkspace(<PatientList />, canEdit);
-  await screen.findByText('Showing 1–1 of 1');
+  await screen.findByText('Showing: 1–1 of 1');
   return user;
 }
 
 const failure = (statusCode: number, code: string, message: string) =>
   [statusCode, { statusCode, code, message }] as const;
+
+const shownPages = () =>
+  [...screen.getByRole('navigation', { name: 'Pages' }).children]
+    .map((item) => item.textContent)
+    .filter(Boolean)
+    .join(' ');
 
 async function changeFirstName(
   user: ReturnType<typeof userEvent.setup>,
@@ -241,7 +252,7 @@ test('removes a deleted patient at once, then brings it back if deleting fails',
   answerWrite(...failure(503, 'SIMULATED_FAILURE', 'Please try again'));
 
   expect(await screen.findByText(/Ada Lovelace was not deleted/)).toBeTruthy();
-  expect(screen.getByText('Showing 1–1 of 1')).toBeTruthy();
+  expect(screen.getByText('Showing: 1–1 of 1')).toBeTruthy();
 });
 
 test('puts a taken email error on the email field of a new patient', async () => {
@@ -261,7 +272,7 @@ test('puts a taken email error on the email field of a new patient', async () =>
   await user.type(within(form).getByLabelText('Date of birth'), '1990-05-04');
   await user.dblClick(submit);
 
-  expect(await screen.findByText('Showing 1–2 of 2')).toBeTruthy();
+  expect(await screen.findByText('Showing: 1–2 of 2')).toBeTruthy();
   expect(writes).toHaveLength(1);
 
   answerWrite(...failure(409, 'EMAIL_TAKEN', 'This email is already used'));
@@ -316,11 +327,67 @@ test('opens the page, size and order given in the address', async () => {
 
 test('keeps the page buttons, turned off, when everything fits on one page', async () => {
   await renderList();
-  expect(screen.getByText('Page 1 of 1')).toBeTruthy();
-  for (const name of ['Previous', 'Next']) {
-    const button = screen.getByRole<HTMLButtonElement>('button', { name });
-    expect(button.disabled).toBe(true);
+  expect(shownPages()).toBe('1');
+  for (const name of ['Previous page', 'Next page']) {
+    const button = screen.getByRole('button', { name });
+    expect(button.getAttribute('aria-disabled')).toBe('true');
   }
+});
+
+test.each([
+  { page: 1, pages: '1 2 3 … 10' },
+  { page: 5, pages: '1 … 5 … 10' },
+  { page: 9, pages: '1 … 8 9 10' },
+])('shows pages $pages when page $page is open', async ({ page, pages }) => {
+  total = 96;
+  window.history.replaceState(null, '', `/patients?page=${page}`);
+  renderInWorkspace(<PatientList />);
+  await screen.findByText(/of 96$/);
+
+  expect(shownPages()).toBe(pages);
+  expect(screen.getByRole('button', { current: 'page' }).textContent).toBe(
+    String(page),
+  );
+});
+
+test('opens the page whose number is clicked', async () => {
+  total = 96;
+  const user = renderInWorkspace(<PatientList />);
+  await screen.findByText(/of 96$/);
+  await user.click(screen.getByRole('button', { name: 'Page 10' }));
+  await waitFor(() => expect(listRequests.at(-1)?.get('page')).toBe('10'));
+});
+
+test('moves back a page after the last row on it is deleted', async () => {
+  total = 11;
+  window.history.replaceState(null, '', '/patients?page=2');
+  const user = renderInWorkspace(<PatientList />);
+  await screen.findByText('Showing: 11–11 of 11');
+
+  await user.click(screen.getByRole('button', { name: 'Delete Ada Lovelace' }));
+  await user.click(await screen.findByRole('button', { name: 'Delete' }));
+  await waitFor(() => expect(writes).toHaveLength(1));
+  patients = [];
+  total = 10;
+  answerWrite(200, { ok: true });
+
+  await waitFor(() => expect(listRequests.at(-1)?.get('page')).toBe('1'));
+  expect(window.location.search).toContain('page=1');
+});
+
+test('explains that the list could not load, then loads it on a second try', async () => {
+  const [status, body] = failure(
+    503,
+    'SERVICE_UNAVAILABLE',
+    'Please try again',
+  );
+  listFailure = Response.json(body, { status });
+  const user = renderInWorkspace(<PatientList />);
+  expect(await screen.findByText("Couldn't load patients")).toBeTruthy();
+
+  listFailure = undefined;
+  await user.click(screen.getByRole('button', { name: 'Try again' }));
+  expect(await screen.findByText('Showing: 1–1 of 1')).toBeTruthy();
 });
 
 test('shows loading, not an empty list, after clearing a search', async () => {
@@ -339,7 +406,7 @@ test('shows loading, not an empty list, after clearing a search', async () => {
   expect(await screen.findByText('Loading patients…')).toBeTruthy();
   expect(screen.queryByText('No patients yet')).toBeNull();
   finishLoading();
-  expect(await screen.findByText('Showing 1–1 of 1')).toBeTruthy();
+  expect(await screen.findByText('Showing: 1–1 of 1')).toBeTruthy();
 });
 
 test('keeps an unsaved new patient in the list when another change reloads it', async () => {
@@ -363,7 +430,7 @@ test('keeps an unsaved new patient in the list when another change reloads it', 
   await waitFor(() => expect(listRequests.length).toBeGreaterThan(loadsBefore));
   expect(await screen.findByText('Augusta')).toBeTruthy();
   expect(screen.getByText('Hopper')).toBeTruthy();
-  expect(screen.getByText('Showing 1–2 of 2')).toBeTruthy();
+  expect(screen.getByText('Showing: 1–2 of 2')).toBeTruthy();
 });
 
 test('undoes a failed edit on the details page', async () => {
