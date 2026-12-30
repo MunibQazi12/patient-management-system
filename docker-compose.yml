@@ -19,7 +19,8 @@ services:
   migrate:
     build:
       context: .
-      target: migrate
+      dockerfile: apps/api/Dockerfile
+    command: sh -c "prisma migrate deploy && prisma db seed"
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       ALLOW_DEMO_SEED: 'true'
@@ -30,7 +31,7 @@ services:
   api:
     build:
       context: .
-      target: api
+      dockerfile: apps/api/Dockerfile
     init: true
     environment:
       NODE_ENV: development
@@ -54,7 +55,7 @@ services:
   web:
     build:
       context: .
-      target: web
+      dockerfile: apps/web/Dockerfile
     init: true
     environment:
       API_URL: http://api:4000

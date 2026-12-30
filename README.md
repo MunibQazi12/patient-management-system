@@ -189,6 +189,35 @@ I chose a smaller scope and finished it, instead of starting everything.
 - **The form refuses a few unusual emails that the API accepts.**
 - **Request size has no limit in the web server.** Set one in the hosting layer.
 
+## Host it on Railway
+
+One Railway project holds all three parts. The API stays private, as it does in Docker.
+
+1. Create an empty project and add a PostgreSQL database. Keep its name, `Postgres`.
+2. Add this repository as a service named `api`. Leave its root directory empty and set these variables:
+
+   | Variable                  | Value                                  |
+   | ------------------------- | -------------------------------------- |
+   | `RAILWAY_DOCKERFILE_PATH` | `apps/api/Dockerfile`                  |
+   | `DATABASE_URL`            | `${{Postgres.DATABASE_URL}}`           |
+   | `JWT_SECRET`              | A new value: `openssl rand -base64 48` |
+   | `PORT`                    | `4000`                                 |
+   | `CHAOS_FAILURE_RATE`      | `0.1`                                  |
+   | `CHAOS_MAX_DELAY_MS`      | `800`                                  |
+   | `ALLOW_DEMO_SEED`         | `true`, only for a public demo         |
+
+   Set the pre-deploy command to `sh -c "prisma migrate deploy && prisma db seed"` and the health check path to `/health`.
+
+3. Add the same repository again as a service named `web`, with these variables:
+
+   | Variable                  | Value                                         |
+   | ------------------------- | --------------------------------------------- |
+   | `RAILWAY_DOCKERFILE_PATH` | `apps/web/Dockerfile`                         |
+   | `API_URL`                 | `http://${{api.RAILWAY_PRIVATE_DOMAIN}}:4000` |
+   | `PORT`                    | `3000`                                        |
+
+   Set the health check path to `/login` and generate a public domain for port 3000.
+
 ## Before putting it online
 
 - Set a new `JWT_SECRET`. With `NODE_ENV=production`, the API refuses to start with the example one.

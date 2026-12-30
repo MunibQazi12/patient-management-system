@@ -30,7 +30,8 @@
     "libphonenumber-js": "^1.13.19",
     "prisma": "^7.10.1",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.1"
+    "rxjs": "^7.8.1",
+    "tsx": "^4.23.18"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
@@ -43,7 +44,6 @@
     "eslint": "^9.39.5",
     "eslint-config-prettier": "^10.2.0",
     "supertest": "^7.0.0",
-    "tsx": "^4.23.18",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.79.0",
     "vite": "^8.0.0",
