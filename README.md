@@ -30,6 +30,19 @@ Open <http://localhost:3000>. The API runs on <http://localhost:4000>, and `GET 
 
 **You will see occasional errors. This is on purpose.** The brief asks for random delays and failures, so one in ten patient requests fails and each waits up to 0.8 seconds. To turn this off, set `CHAOS_FAILURE_RATE=0` and `CHAOS_MAX_DELAY_MS=0` in `.env` and restart.
 
+### Run everything in Docker
+
+This needs only Docker, not Node.js or pnpm. Stop `pnpm dev` first, because both use port 3000.
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+Skip the first command if you already have a `.env`. Open <http://localhost:3000>. Compose starts the database, applies the migrations, adds the demo data, and then starts the API and the web app. If port 3000 is taken, set `WEB_PORT` in `.env`.
+
+Only the web app and the database can be reached from your computer. The API has no open port, because only the web server needs it. Safari may refuse the login cookie here, because it is marked secure and the address isn't HTTPS. Use Chrome or Firefox.
+
 ### Settings
 
 All settings for the API and database are in `.env`, with notes in `.env.example`. The API checks them when it starts and stops with a clear message if one is wrong. The web app has one setting, `API_URL`. It defaults to `http://localhost:4000`; to change it, copy `apps/web/.env.example` to `apps/web/.env`.
@@ -158,7 +171,7 @@ Simulated failures are off in the tests, so results don't depend on chance.
 
 I chose a smaller scope and finished it, instead of starting everything.
 
-- **Hosting, and Docker for the apps.** Docker runs only the database.
+- **Hosting.** The app runs in Docker but isn't online yet.
 - **Dark theme.** The colour tokens are ready for one.
 - **Browser tests in the repository.** The web tests run in a simulated browser.
 - **Managing users, signing up and resetting passwords.** The two accounts come from the seed.
