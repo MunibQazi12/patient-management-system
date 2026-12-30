@@ -21,12 +21,7 @@ pnpm db:seed
 pnpm dev
 ```
 
-Open <http://localhost:3000> and log in with a demo account. The live demo uses the same ones.
-
-| Role      | Email               | Password         |
-| --------- | ------------------- | ---------------- |
-| Admin     | `admin@example.com` | `admin-demo-123` |
-| View only | `user@example.com`  | `user-demo-123`  |
+Open <http://localhost:3000> and log in as `admin@example.com` or `user@example.com` (view only). The local passwords are in `apps/api/prisma/seed.ts`.
 
 **Some requests fail on purpose.** The brief asks for random delays and failures. To turn them off, set `CHAOS_FAILURE_RATE=0` and `CHAOS_MAX_DELAY_MS=0` in `.env` and restart.
 
